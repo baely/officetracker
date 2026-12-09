@@ -470,8 +470,27 @@ func (s *sqliteClient) SaveCalendarPreferences(_ int, prefs model.CalendarPrefer
 	return err
 }
 
+// SaveFeedback stores feedback locally. A standalone instance has nobody on
+// the other end, so this mostly exists to keep both modes behaving the same.
+func (s *sqliteClient) SaveFeedback(_ int, feedback model.Feedback) error {
+	q := `CREATE TABLE IF NOT EXISTS feedback (
+        feedback_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        kind TEXT NOT NULL,
+        message TEXT NOT NULL,
+        page TEXT NOT NULL DEFAULT '',
+        contact TEXT NOT NULL DEFAULT '',
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );`
+	if _, err := s.db.Exec(q); err != nil {
+		return err
+	}
+	_, err := s.db.Exec(`INSERT INTO feedback (kind, message, page, contact) VALUES (?, ?, ?, ?);`,
+		feedback.Kind, feedback.Message, feedback.Page, feedback.Contact)
+	return err
+}
+
 func (s *sqliteClient) GetTargetPreferences(_ int) (model.TargetPreferences, error) {
-	var prefs model.TargetPreferences
+	prefs := model.TargetPreferences{TargetCadence: model.TargetCadenceMonthly}
 
 	// Check if the preferences table exists; if not, return defaults.
 	q := `SELECT name FROM sqlite_master WHERE type='table' AND name='user_preferences';`
@@ -480,24 +499,28 @@ func (s *sqliteClient) GetTargetPreferences(_ int) (model.TargetPreferences, err
 		return prefs, nil
 	}
 
-	// Make sure the column exists (ignore error if it already does).
+	// Make sure the columns exist (ignore errors if they already do).
 	s.db.Exec(`ALTER TABLE user_preferences ADD COLUMN target_percent INTEGER DEFAULT 0;`)
+	s.db.Exec(`ALTER TABLE user_preferences ADD COLUMN target_cadence TEXT DEFAULT 'monthly';`)
 
-	q = `SELECT COALESCE(target_percent, 0) FROM user_preferences LIMIT 1;`
+	q = `SELECT COALESCE(target_percent, 0), COALESCE(target_cadence, '') FROM user_preferences LIMIT 1;`
 	var target int
-	if err := s.db.QueryRow(q).Scan(&target); err != nil {
+	var cadence string
+	if err := s.db.QueryRow(q).Scan(&target, &cadence); err != nil {
 		// No row yet (or other read issue) - fall back to defaults.
 		return prefs, nil
 	}
 
 	prefs.TargetPercent = util.ClampTargetPercent(target)
+	prefs.TargetCadence = util.NormaliseTargetCadence(cadence)
 	return prefs, nil
 }
 
 func (s *sqliteClient) SaveTargetPreferences(_ int, prefs model.TargetPreferences) error {
 	target := util.ClampTargetPercent(prefs.TargetPercent)
+	cadence := util.NormaliseTargetCadence(prefs.TargetCadence)
 
-	// Make sure the table and column exist.
+	// Make sure the table and columns exist.
 	q := `CREATE TABLE IF NOT EXISTS user_preferences (
         theme TEXT DEFAULT 'default',
         weather_enabled INTEGER DEFAULT 0,
@@ -508,6 +531,7 @@ func (s *sqliteClient) SaveTargetPreferences(_ int, prefs model.TargetPreference
 		return err
 	}
 	s.db.Exec(`ALTER TABLE user_preferences ADD COLUMN target_percent INTEGER DEFAULT 0;`)
+	s.db.Exec(`ALTER TABLE user_preferences ADD COLUMN target_cadence TEXT DEFAULT 'monthly';`)
 
 	q = `SELECT COUNT(*) FROM user_preferences;`
 	var count int
@@ -516,10 +540,10 @@ func (s *sqliteClient) SaveTargetPreferences(_ int, prefs model.TargetPreference
 	}
 
 	if count == 0 {
-		_, err := s.db.Exec(`INSERT INTO user_preferences (target_percent) VALUES (?);`, target)
+		_, err := s.db.Exec(`INSERT INTO user_preferences (target_percent, target_cadence) VALUES (?, ?);`, target, cadence)
 		return err
 	}
-	_, err := s.db.Exec(`UPDATE user_preferences SET target_percent = ?;`, target)
+	_, err := s.db.Exec(`UPDATE user_preferences SET target_percent = ?, target_cadence = ?;`, target, cadence)
 	return err
 }
 

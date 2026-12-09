@@ -1,0 +1,13 @@
+{{ template "base.html" . }}
+{{ define "title" }}Feedback{{ end }}
+{{ define "content" }}
+{{ if .IsLoggedIn }}
+<p class="muted">Tell us what's working and what isn't. Looking for how something works? Try <a href="/help">Help</a> first.</p>
+{{ template "feedback-form.html" . }}
+{{ else }}
+<p>
+    <a href="/login">Log in</a> to send feedback from here, or email
+    <a href="mailto:contact@officetracker.com.au">contact@officetracker.com.au</a>.
+</p>
+{{ end }}
+{{ end }}

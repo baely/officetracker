@@ -1,0 +1,76 @@
+{{ template "base.html" . }}
+{{ define "title" }}Help{{ end }}
+{{ define "content" }}
+<div class="prose">
+    <div class="section">
+        <h2>Recording your days</h2>
+        <p>
+            On the calendar, click or tap a day to step it through Work from Home, In office and Other,
+            then back to blank. Right-click steps backwards. Changes save as you go.
+        </p>
+        <ul>
+            <li><strong>Work from Home</strong> and <strong>In office</strong> are work days, and count towards your totals.</li>
+            <li><strong>Other</strong> is for leave, public holidays and anything else that isn't a work day. It doesn't count either way.</li>
+            <li>A blank day is untracked and is ignored.</li>
+        </ul>
+        <p>Hover over a day to see your running totals up to that date.</p>
+    </div>
+
+    <div class="section">
+        <h2>Scheduled days</h2>
+        <p>
+            If your week usually looks the same, set it once under <a href="/settings#schedule">Settings &rsaquo; Weekly schedule</a>.
+            Days you haven't recorded then show your usual pattern in a lighter colour with a dashed border.
+            Scheduled days count towards your totals until you record something different on that day.
+        </p>
+    </div>
+
+    <div class="section">
+        <h2>Targets</h2>
+        <p>
+            A target is the share of your work days you aim to spend in the office, for example 60%.
+            It can apply to every week (Monday to Sunday) or every month. Set it under
+            <a href="/settings#tracking">Settings &rsaquo; Tracking</a> or in the box beneath the calendar.
+        </p>
+        <p>
+            The box beneath the calendar shows how many more office days you need in the current period.
+            Because the target is a percentage of work days, a week with a day of leave needs fewer office days.
+        </p>
+    </div>
+
+    <div class="section">
+        <h2>Notes</h2>
+        <p>Each month has a notes box under the calendar, handy for recording why a day was unusual. Notes save when you click away.</p>
+    </div>
+
+    <div class="section">
+        <h2>Reports and exports</h2>
+        <p>
+            <a href="/report">Report</a> shows office days, work days and the percentage for each month of your tracking year,
+            and exports the year as a PDF or CSV. With a weekly target it also shows how many completed weeks met it.
+        </p>
+        <p>
+            The tracking year is a 12-month period that can start in any month, to match how your employer measures attendance.
+            Change it under <a href="/settings#tracking">Settings &rsaquo; Tracking</a>.
+        </p>
+    </div>
+
+    {{ if not .IsStandalone }}
+    <div class="section">
+        <h2>Other apps and the API</h2>
+        <p>
+            Create an API token under <a href="/settings#api-tokens">Settings &rsaquo; API tokens</a> to read and update your attendance
+            from other tools. AI assistants that support the Model Context Protocol can connect at <code>/mcp/v1/</code> using the same token.
+        </p>
+    </div>
+    {{ end }}
+
+    <div class="section">
+        <h2>Still stuck?</h2>
+        <p>
+            <a href="/feedback">Send us a message</a>{{ if not .IsStandalone }} or email
+            <a href="mailto:contact@officetracker.com.au">contact@officetracker.com.au</a>{{ end }}.
+        </p>
+    </div>
+</div>
+{{ end }}

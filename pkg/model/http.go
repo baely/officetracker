@@ -170,12 +170,22 @@ type CalendarPreferences struct {
 	TrackingYearStartMonth int `json:"tracking_year_start_month"`
 }
 
-// TargetPreferences holds the user's monthly attendance target.
+// Cadences an attendance target can be measured over.
+const (
+	TargetCadenceMonthly = "monthly"
+	TargetCadenceWeekly  = "weekly" // Monday-Sunday
+)
+
+// TargetPreferences holds the user's attendance target.
 // Targets are optional: a zero TargetPercent means no target is set.
 type TargetPreferences struct {
-	// TargetPercent is the attendance target (1-100) applied to each month.
+	// TargetPercent is the attendance target (1-100) applied to each period.
 	// 0 = no target.
 	TargetPercent int `json:"target_percent"`
+	// TargetCadence is the period the target applies to: "monthly" or
+	// "weekly". Updates that omit it leave the stored cadence unchanged, so
+	// clients that predate weekly targets keep working.
+	TargetCadence string `json:"target_cadence,omitempty"`
 }
 
 type LinkedAccount struct {
@@ -235,6 +245,42 @@ type UpdateTargetPreferencesRequestMeta struct {
 }
 
 type UpdateTargetPreferencesResponse struct{}
+
+// Kinds of message the feedback form accepts.
+const (
+	FeedbackKindFeedback = "feedback"
+	FeedbackKindBug      = "bug"
+)
+
+// Feedback is a message a user sends to the people running Officetracker.
+type Feedback struct {
+	Kind    string `json:"kind"`
+	Message string `json:"message"`
+	// Page is the path the user was on when they opened the form, if known.
+	Page string `json:"page,omitempty"`
+	// Contact is an optional address to reply to.
+	Contact string `json:"contact,omitempty"`
+}
+
+type PostFeedbackRequest struct {
+	Meta PostFeedbackRequestMeta `meta:"meta" json:"-"`
+	Data Feedback                `json:"data"`
+}
+
+type PostFeedbackRequestMeta struct {
+	UserID int `meta:"user_id"`
+}
+
+type PostFeedbackResponse struct{}
+
+// BadRequestError is returned by service methods when the request is invalid
+// in a way the client can fix. Its message is safe to show to the user and the
+// API responds with 400 instead of 500.
+type BadRequestError struct {
+	Message string
+}
+
+func (e *BadRequestError) Error() string { return e.Message }
 
 // Token management models
 type PostSecretRequest struct {

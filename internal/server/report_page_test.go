@@ -3,6 +3,7 @@ package server
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/baely/officetracker/internal/embed"
 	"github.com/baely/officetracker/pkg/model"
@@ -73,5 +74,39 @@ func TestReportTemplateRenders(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("rendered report missing %q", want)
 		}
+	}
+}
+
+func TestBuildWeeklySummary(t *testing.T) {
+	office, home := day(model.StateWorkFromOffice), day(model.StateWorkFromHome)
+	// Tracking year 2025 (October start). October 2024: the 7th is a Monday.
+	state := model.YearState{Months: map[int]model.MonthState{
+		10: {Days: map[int]model.DayState{
+			// Week of 7 Oct: 3 office of 5 = 60%, on target.
+			7: office, 8: office, 9: office, 10: home, 11: home,
+			// Week of 14 Oct: 2 office of 5 = 40%, missed.
+			14: office, 15: office, 16: home, 17: home, 18: home,
+			// Week of 21 Oct: only leave, no work days, so not judged.
+			21: day(model.StateOther),
+			// Week of 28 Oct runs into November: 1 + 2 office of 4 = 75%.
+			28: office, 29: home,
+		}},
+		11: {Days: map[int]model.DayState{
+			1: office, 2: day(model.StateScheduledWorkFromOffice),
+			// Week of 4 Nov is still in progress on "today" (Wed 6 Nov).
+			4: office, 5: office,
+		}},
+	}}
+	today := time.Date(2024, time.November, 6, 15, 0, 0, 0, time.UTC)
+
+	onTarget, weeks := buildWeeklySummary(state, 2025, 10, 60, today)
+	if onTarget != 2 || weeks != 3 {
+		t.Errorf("onTarget, weeks = %d, %d; want 2, 3", onTarget, weeks)
+	}
+
+	// Once that last week has ended it is judged too (2 of 2 = 100%).
+	onTarget, weeks = buildWeeklySummary(state, 2025, 10, 60, today.AddDate(0, 0, 7))
+	if onTarget != 3 || weeks != 4 {
+		t.Errorf("a week later: onTarget, weeks = %d, %d; want 3, 4", onTarget, weeks)
 	}
 }

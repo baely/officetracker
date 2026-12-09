@@ -1,4 +1,5 @@
 import { MonthDays } from './api';
+import { trackingYear } from './dates';
 import { AttendanceState, isOffice, isWorkDay } from './states';
 
 export interface Stats {
@@ -83,4 +84,85 @@ export function targetProgress(
     Math.ceil((targetPercent / 100) * projectedTotal) - tracked.office,
   );
   return { ...tracked, needed };
+}
+
+export interface WeeklyTargetProgress {
+  // The week containing today, when it overlaps the viewed month. `needed`
+  // is projected over that week's remaining untracked weekdays.
+  thisWeek: TargetProgress | null;
+  // Weeks overlapping the viewed month that have ended and had work days.
+  completedWeeks: number;
+  // How many of those met the target.
+  weeksOnTarget: number;
+}
+
+function addDays(date: Date, days: number): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+}
+
+// Progress against a weekly (Monday-Sunday) attendance target for the weeks
+// overlapping the viewed month, mirroring the web calendar. Year data is
+// loaded one tracking year at a time, so days of a week that fall outside the
+// viewed month's tracking year count as untracked.
+export function weeklyTargetProgress(
+  yearData: Record<number, MonthDays>,
+  targetPercent: number,
+  year: number,
+  month: number, // 1-12
+  startMonth: number,
+  now: Date = new Date(),
+): WeeklyTargetProgress {
+  const viewedFy = trackingYear(year, month, startMonth);
+  const stateOn = (date: Date): AttendanceState => {
+    const m = date.getMonth() + 1;
+    if (trackingYear(date.getFullYear(), m, startMonth) !== viewedFy) {
+      return AttendanceState.Untracked;
+    }
+    return yearData[m]?.[date.getDate()] ?? AttendanceState.Untracked;
+  };
+
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const monthStart = new Date(year, month - 1, 1);
+  const monthEnd = new Date(year, month, 0);
+
+  const result: WeeklyTargetProgress = {
+    thisWeek: null,
+    completedWeeks: 0,
+    weeksOnTarget: 0,
+  };
+  let monday = addDays(monthStart, -((monthStart.getDay() + 6) % 7));
+  for (; monday <= monthEnd; monday = addDays(monday, 7)) {
+    const sunday = addDays(monday, 6);
+    let office = 0;
+    let total = 0;
+    let projectedTotal = 0;
+    for (let date = monday; date <= sunday; date = addDays(date, 1)) {
+      const state = stateOn(date);
+      if (isOffice(state)) office++;
+      if (isWorkDay(state)) total++;
+      const dow = date.getDay();
+      if (
+        state === AttendanceState.Untracked &&
+        date >= today &&
+        dow !== 0 &&
+        dow !== 6
+      ) {
+        projectedTotal++; // untracked weekday still to come: assume a work day
+      }
+    }
+    projectedTotal += total;
+
+    if (sunday < today) {
+      if (total === 0) continue; // nothing to judge
+      result.completedWeeks++;
+      if (office * 100 >= targetPercent * total) result.weeksOnTarget++;
+    } else if (monday <= today) {
+      const needed = Math.max(
+        0,
+        Math.ceil((targetPercent / 100) * projectedTotal) - office,
+      );
+      result.thisWeek = { ...withPercent(office, total), needed };
+    }
+  }
+  return result;
 }

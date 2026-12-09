@@ -1,44 +1,45 @@
 {{ template "base.html" . }}
 {{ define "title" }}Report{{ end }}
 {{ define "content" }}
-<div id="calendar-nav">
-    <button id="prev-year">Previous</button>
-    <span id="report-year">{{ .Year }}</span>
-    <button id="next-year">Next</button>
+<div class="toolbar">
+    <button class="btn" id="prev-year" aria-label="Previous year"><span aria-hidden="true">&lsaquo;</span><span class="btn-label">Previous</span></button>
+    <span class="toolbar-title" id="report-year">{{ .Year }}</span>
+    <button class="btn" id="next-year" aria-label="Next year"><span class="btn-label">Next</span><span aria-hidden="true">&rsaquo;</span></button>
 </div>
 <div class="summary-container">
     <h2>Summary</h2>
     {{ if .Rows }}
-    <p id="summary-headline">{{ .Headline }}</p>
-    <table id="summary-table">
-        <tr>
-            <th>Month</th>
-            <th>Present</th>
-            <th>Total</th>
-            <th>Percent</th>
-        </tr>
-        {{ range .Rows }}
-        <tr>
-            <td>{{ .Month }}</td>
-            <td>{{ .Present }}</td>
-            <td>{{ .Total }}</td>
-            <td>{{ .Percent }}</td>
-        </tr>
-        {{ end }}
-    </table>
+    <p class="lead" id="summary-headline">{{ .Headline }}</p>
+    {{ if .WeeklyHeadline }}<p class="muted" id="weekly-headline">{{ .WeeklyHeadline }}</p>{{ end }}
+    <div class="table-wrap">
+        <table class="table" id="summary-table">
+            <tr>
+                <th>Month</th>
+                <th class="num">Present</th>
+                <th class="num">Total</th>
+                <th class="num">Percent</th>
+            </tr>
+            {{ range .Rows }}
+            <tr>
+                <td>{{ .Month }}</td>
+                <td class="num">{{ .Present }}</td>
+                <td class="num">{{ .Total }}</td>
+                <td class="num">{{ .Percent }}</td>
+            </tr>
+            {{ end }}
+        </table>
+    </div>
     {{ else }}
-    <p id="summary-headline">No attendance tracked for this year yet.</p>
+    <p class="notice notice-empty" id="summary-headline">No attendance tracked for this year yet.</p>
     {{ end }}
 </div>
 <div>
     <h2>Export</h2>
-    <p>
-        Export annual attendance as a PDF report or CSV
-    </p>
-    <p>
-        <button id="export-csv">Export to CSV</button>
-        <button id="export-pdf">Export to PDF</button>
-    </p>
+    <p class="muted">Export annual attendance as a PDF report or CSV.</p>
+    <div class="btn-row">
+        <button class="btn btn-primary" id="export-pdf">Export to PDF</button>
+        <button class="btn" id="export-csv">Export to CSV</button>
+    </div>
 </div>
 <script>
     const year = {{ .Year }};

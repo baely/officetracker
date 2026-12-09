@@ -6,21 +6,92 @@
     <link href="https://fonts.googleapis.com/css2?family=Calistoga&display=swap" rel="stylesheet">
 
     <style>
+        /* The extension is packaged separately, so it can't load the server's
+           stylesheet. The tokens below are copied from
+           internal/embed/static/app.css; change them there first. */
+        :root {
+            --color-surface: #ffffff;
+            --color-surface-sunken: #f5f8f8;
+            --color-brand-tint: #ddeeee;
+            --color-border: #dbe3e3;
+            --color-border-strong: #b9c6c6;
+            --color-text: #1d2528;
+            --color-text-muted: #5a686c;
+            --color-link: #136f6a;
+            --color-accent: #24292e;
+            --color-accent-hover: #3a4249;
+            --color-on-accent: #ffffff;
+            --color-danger: #c9362c;
+            --state-home: #4caf50;
+            --state-office: #f44336;
+            --state-other: #2196f3;
+            --state-ink: #10181a;
+            --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            --font-display: "Calistoga", Georgia, serif;
+            --radius-sm: 6px;
+            --radius-md: 10px;
+        }
         html { font-size: 16px; }
-        html, body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; margin: 0; padding: 0; width: 360px; }
-        body { background-color: #f7f8f8; overflow-x: hidden; overflow-y: auto; }
-        main { background-color: white; font-size: 16px; margin: 0 auto; width: 360px; padding: 48px; box-sizing: border-box; }
-        main nav { background-color: #dee; margin: -48px -48px 0; padding: 48px 48px 32px; }
-        main nav h1 { font-family: "Calistoga", serif; font-size: 32px; margin: 0 24px 0 0; }
-        main nav h1 img { height: 32px; margin: 0 4px -2px 0; }
+        html, body { margin: 0; padding: 0; width: 360px; }
+        body { background-color: var(--color-surface); color: var(--color-text); font-family: var(--font-body); line-height: 1.5; }
+        header { align-items: center; background-color: var(--color-brand-tint); display: flex; font-family: var(--font-display); font-size: 22px; gap: 8px; line-height: 1; padding: 24px; }
+        header img { height: 26px; width: 26px; }
+        main { padding: 24px; }
+        h2 { font-size: 18px; line-height: 1.25; margin: 0 0 4px; }
+        h3 { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; margin: 0 0 8px; text-transform: uppercase; color: var(--color-text-muted); }
+        p { margin: 0 0 12px; }
+        a { color: var(--color-link); }
+
+        .message, .help-text, .date { color: var(--color-text-muted); font-size: 14px; }
+        .message { margin: 0; text-align: center; }
+        .not-logged-in, .error-container { text-align: center; }
+        .not-logged-in h2 { margin-bottom: 8px; }
+        .not-logged-in > :last-child { margin-bottom: 0; }
+
+        /* Today's state: same colours and dark ink as the web calendar cells */
+        .current-status { border: 1px solid var(--color-border); border-radius: var(--radius-md); margin: 16px 0; padding: 16px; text-align: center; }
+        .status-label { display: block; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+        .status-value { display: block; font-size: 22px; font-weight: 700; }
+        .state-untracked { background-color: var(--color-surface-sunken); color: var(--color-text-muted); }
+        .state-wfh { background-color: var(--state-home); border-color: var(--state-home); color: var(--state-ink); }
+        .state-wfo { background-color: var(--state-office); border-color: var(--state-office); color: var(--state-ink); }
+        .state-other { background-color: var(--state-other); border-color: var(--state-other); color: var(--state-ink); }
+
+        /* Buttons */
+        .btn-primary, .status-button {
+            border: 1px solid var(--color-border-strong);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            display: inline-block;
+            font: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            line-height: 1.2;
+            padding: 11px 16px;
+            text-decoration: none;
+        }
+        .btn-primary { background-color: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
+        .btn-primary:hover { background-color: var(--color-accent-hover); border-color: var(--color-accent-hover); }
+        .button-grid { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; }
+        .status-button { color: var(--state-ink); padding: 11px 8px; }
+        .status-button:hover:not(:disabled) { filter: brightness(0.94); }
+        .status-button:disabled { cursor: not-allowed; opacity: 0.5; }
+        .btn-wfh { background-color: var(--state-home); border-color: var(--state-home); }
+        .btn-wfo { background-color: var(--state-office); border-color: var(--state-office); }
+        .btn-other { background-color: var(--state-other); border-color: var(--state-other); }
+        .btn-untrack { background-color: var(--color-surface); color: var(--color-text); }
+
+        .error { border: 1px solid var(--color-danger); border-radius: var(--radius-sm); color: var(--color-danger); font-size: 14px; margin: 12px 0 0; padding: 10px 12px; }
+        .error-container p { color: var(--color-danger); }
+        .footer { border-top: 1px solid var(--color-border); font-size: 13px; margin-top: 20px; padding-top: 16px; text-align: center; }
+        .link-app { text-decoration: none; }
+        .link-app:hover { text-decoration: underline; }
     </style>
 </head>
 <body>
+<header><img src="./office-building.png" alt=""/>Officetracker</header>
 <main>
-    <nav>
-        <h1><img src="./office-building.png" alt="Office building"/>Officetracker</h1>
-    </nav>
-    <p id="contents"></p>
+    <div id="contents"></div>
 </main>
 <script src="./popup.js"></script>
 </body>

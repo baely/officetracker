@@ -11,7 +11,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { Api, isUnauthorized, Settings, TokenInfo, Weekday } from '../api';
+import { Api, isUnauthorized, Settings, TargetCadence, TokenInfo, Weekday } from '../api';
 import Legend from '../components/Legend';
 import LocationPicker, { Coord } from '../components/LocationPicker';
 import ScheduleEditor from '../components/ScheduleEditor';
@@ -41,6 +41,12 @@ function formatDate(iso: string): string {
 
 // Attendance target choices, stepping by 10 like the web pickers. 0 = no target.
 const TARGET_OPTIONS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+
+// Periods a target can be measured over.
+const TARGET_CADENCES: { value: TargetCadence; label: string }[] = [
+  { value: 'weekly', label: 'Every week' },
+  { value: 'monthly', label: 'Every month' },
+];
 
 export default function SettingsScreen({
   conn,
@@ -125,13 +131,16 @@ export default function SettingsScreen({
     });
   }
 
-  function setTarget(percent: number) {
-    if (!settings || percent === settings.targetPercent) return;
-    const prev = settings.targetPercent;
-    setSettings({ ...settings, targetPercent: percent });
-    api.updateTargetPercent(percent).catch((e: any) => {
+  function setTarget(percent: number, cadence: TargetCadence) {
+    if (!settings) return;
+    const prev = { percent: settings.targetPercent, cadence: settings.targetCadence };
+    if (percent === prev.percent && cadence === prev.cadence) return;
+    setSettings({ ...settings, targetPercent: percent, targetCadence: cadence });
+    api.updateTarget(percent, cadence).catch((e: any) => {
       if (isUnauthorized(e)) return;
-      setSettings((s) => (s ? { ...s, targetPercent: prev } : s));
+      setSettings((s) =>
+        s ? { ...s, targetPercent: prev.percent, targetCadence: prev.cadence } : s,
+      );
       Alert.alert('Could not save', e?.message ?? 'Please try again.');
     });
   }
@@ -388,10 +397,33 @@ export default function SettingsScreen({
           {/* Attendance target */}
           <Text style={styles.sectionLabel}>Attendance target</Text>
           <Text style={styles.hint}>
-            The share of work days you aim to spend in the office each month.
-            The calendar shows progress against it.
+            The share of work days you aim to spend in the office each week
+            (Monday to Sunday) or each month. The calendar shows progress
+            against it.
           </Text>
           <View style={styles.card}>
+            <View style={styles.cadenceRow}>
+              {TARGET_CADENCES.map(({ value, label }) => {
+                const selected = (settings?.targetCadence ?? 'monthly') === value;
+                return (
+                  <Pressable
+                    key={value}
+                    onPress={() => setTarget(settings?.targetPercent ?? 0, value)}
+                    disabled={readOnly}
+                    style={[styles.monthChip, selected && styles.monthChipSelected]}
+                  >
+                    <Text
+                      style={[
+                        styles.monthChipText,
+                        selected && styles.monthChipTextSelected,
+                      ]}
+                    >
+                      {label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -403,7 +435,7 @@ export default function SettingsScreen({
                 return (
                   <Pressable
                     key={percent}
-                    onPress={() => setTarget(percent)}
+                    onPress={() => setTarget(percent, settings?.targetCadence ?? 'monthly')}
                     disabled={readOnly}
                     style={[styles.monthChip, selected && styles.monthChipSelected]}
                   >
@@ -572,6 +604,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   monthRow: { gap: spacing.sm, paddingVertical: 2 },
+  cadenceRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm },
   monthChip: {
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,

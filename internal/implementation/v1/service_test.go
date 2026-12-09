@@ -291,3 +291,38 @@ func TestHealthAndValidateAuth(t *testing.T) {
 		t.Errorf("ValidateAuth = (%+v, %v)", v, err)
 	}
 }
+
+// Updating the target stores the cadence, and an update that omits it (older
+// clients only send the percentage) keeps whatever cadence was already set.
+func TestUpdateTargetPreferencesCadence(t *testing.T) {
+	db := dbtest.New()
+	svc := &Service{db: db}
+	update := func(prefs model.TargetPreferences) model.TargetPreferences {
+		t.Helper()
+		_, err := svc.UpdateTargetPreferences(model.UpdateTargetPreferencesRequest{
+			Meta: model.UpdateTargetPreferencesRequestMeta{UserID: 1},
+			Data: prefs,
+		})
+		if err != nil {
+			t.Fatalf("UpdateTargetPreferences: %v", err)
+		}
+		resp, err := svc.GetSettings(model.GetSettingsRequest{Meta: model.GetSettingsRequestMeta{UserID: 1}})
+		if err != nil {
+			t.Fatalf("GetSettings: %v", err)
+		}
+		return resp.TargetPreferences
+	}
+
+	if got := update(model.TargetPreferences{TargetPercent: 50}); got.TargetCadence != model.TargetCadenceMonthly {
+		t.Errorf("default cadence = %q, want monthly", got.TargetCadence)
+	}
+	if got := update(model.TargetPreferences{TargetPercent: 60, TargetCadence: model.TargetCadenceWeekly}); got.TargetPercent != 60 || got.TargetCadence != model.TargetCadenceWeekly {
+		t.Errorf("weekly update = %+v", got)
+	}
+	if got := update(model.TargetPreferences{TargetPercent: 250}); got.TargetPercent != 100 || got.TargetCadence != model.TargetCadenceWeekly {
+		t.Errorf("percent-only update = %+v, want 100%% and cadence kept weekly", got)
+	}
+	if got := update(model.TargetPreferences{TargetPercent: 40, TargetCadence: "fortnightly"}); got.TargetCadence != model.TargetCadenceMonthly {
+		t.Errorf("unknown cadence = %q, want monthly", got.TargetCadence)
+	}
+}

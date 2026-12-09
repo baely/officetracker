@@ -40,9 +40,14 @@ export interface Settings {
   schedule: SchedulePreferences;
   // Month (1-12) the tracking year starts on (default October = 10).
   trackingYearStartMonth: number;
-  // Monthly attendance target percentage (0 = no target set).
+  // Attendance target percentage (0 = no target set).
   targetPercent: number;
+  // Period the target is measured over.
+  targetCadence: TargetCadence;
 }
+
+// Weekly targets run Monday to Sunday.
+export type TargetCadence = 'monthly' | 'weekly';
 
 export interface TokenInfo {
   tokenId: number;
@@ -254,7 +259,7 @@ export class Api {
       linked_accounts?: { provider: string; provider_display: string; nickname: string }[];
       schedule_preferences?: Partial<Record<Weekday, number>>;
       calendar_preferences?: { tracking_year_start_month?: number };
-      target_preferences?: { target_percent?: number };
+      target_preferences?: { target_percent?: number; target_cadence?: string };
     };
     const sp = p.schedule_preferences ?? {};
     const schedule = emptySchedule();
@@ -269,7 +274,16 @@ export class Api {
     const startMonth = p.calendar_preferences?.tracking_year_start_month ?? 10;
     // Servers that predate the target feature simply omit the field: 0 = no target.
     const targetPercent = p.target_preferences?.target_percent ?? 0;
-    return { linkedAccounts, schedule, trackingYearStartMonth: startMonth, targetPercent };
+    // Servers that predate weekly targets omit the cadence: monthly.
+    const targetCadence: TargetCadence =
+      p.target_preferences?.target_cadence === 'weekly' ? 'weekly' : 'monthly';
+    return {
+      linkedAccounts,
+      schedule,
+      trackingYearStartMonth: startMonth,
+      targetPercent,
+      targetCadence,
+    };
   }
 
   async updateSchedule(schedule: SchedulePreferences): Promise<void> {
@@ -288,12 +302,15 @@ export class Api {
     });
   }
 
-  // Saves the monthly attendance target percentage (0 clears the target).
-  async updateTargetPercent(percent: number): Promise<void> {
+  // Saves the attendance target percentage (0 clears the target) and the
+  // period it applies to.
+  async updateTarget(percent: number, cadence: TargetCadence): Promise<void> {
     await this.request('/api/v1/settings/target', {
       method: 'PUT',
       headers: this.headers(true),
-      body: JSON.stringify({ data: { target_percent: percent } }),
+      body: JSON.stringify({
+        data: { target_percent: percent, target_cadence: cadence },
+      }),
     });
   }
 

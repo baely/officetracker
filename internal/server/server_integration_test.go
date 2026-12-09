@@ -198,7 +198,7 @@ func TestServerIndexRedirect(t *testing.T) {
 // HTML pages render in standalone mode.
 func TestServerHTMLPages(t *testing.T) {
 	h, _ := newStandaloneServer(t)
-	for _, path := range []string{"/2024-03", "/settings", "/stats"} {
+	for _, path := range []string{"/2024-03", "/settings", "/stats", "/report", "/feedback", "/help"} {
 		res := do(t, h, http.MethodGet, path, "")
 		if res.StatusCode != http.StatusOK {
 			t.Errorf("GET %s status = %d, want 200", path, res.StatusCode)
@@ -215,8 +215,42 @@ func TestServerStaticAssets(t *testing.T) {
 	if res.StatusCode != http.StatusOK || res.Header.Get("Content-Type") != "image/png" {
 		t.Errorf("favicon = %d %q", res.StatusCode, res.Header.Get("Content-Type"))
 	}
-	res = do(t, h, http.MethodGet, "/static/themes.css", "")
-	if res.StatusCode != http.StatusOK || res.Header.Get("Content-Type") != "text/css" {
-		t.Errorf("themes.css = %d %q", res.StatusCode, res.Header.Get("Content-Type"))
+	for _, sheet := range []string{"app.css", "themes.css"} {
+		res = do(t, h, http.MethodGet, "/static/"+sheet, "")
+		if res.StatusCode != http.StatusOK || res.Header.Get("Content-Type") != "text/css" {
+			t.Errorf("%s = %d %q", sheet, res.StatusCode, res.Header.Get("Content-Type"))
+		}
+	}
+}
+
+// Feedback is validated, stored, and rejected with a 400 (not a 500) when the
+// submission is invalid.
+func TestServerFeedback(t *testing.T) {
+	h, db := newStandaloneServer(t)
+
+	res := do(t, h, http.MethodPost, "/api/v1/feedback", `{"data":{"kind":"bug","message":"  Calendar is blank  ","page":"/2024-03","contact":"me@example.com"}}`)
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("valid feedback = %d %s", res.StatusCode, bodyString(t, res))
+	}
+	if len(db.Feedback) != 1 {
+		t.Fatalf("stored feedback = %+v, want one entry", db.Feedback)
+	}
+	want := model.Feedback{Kind: "bug", Message: "Calendar is blank", Page: "/2024-03", Contact: "me@example.com"}
+	if db.Feedback[0] != want {
+		t.Errorf("stored feedback = %+v, want %+v", db.Feedback[0], want)
+	}
+
+	for name, body := range map[string]string{
+		"empty message": `{"data":{"kind":"feedback","message":"   "}}`,
+		"unknown kind":  `{"data":{"kind":"help","message":"hello"}}`,
+		"too long":      `{"data":{"kind":"feedback","message":"` + strings.Repeat("a", 4001) + `"}}`,
+	} {
+		res := do(t, h, http.MethodPost, "/api/v1/feedback", body)
+		if res.StatusCode != http.StatusBadRequest {
+			t.Errorf("%s = %d, want 400", name, res.StatusCode)
+		}
+	}
+	if len(db.Feedback) != 1 {
+		t.Errorf("invalid submissions were stored: %+v", db.Feedback)
 	}
 }

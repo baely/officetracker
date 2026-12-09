@@ -52,6 +52,9 @@ type Fake struct {
 	// Suspended is returned by IsUserSuspended.
 	Suspended bool
 
+	// Feedback records every SaveFeedback call, in order.
+	Feedback []model.Feedback
+
 	// User-resolution hooks. When nil a sensible default is used
 	// (see the individual methods).
 	GetUserBySecretFn    func(secret string) (int, error)
@@ -337,6 +340,14 @@ func (f *Fake) SaveTargetPreferences(_ int, prefs model.TargetPreferences) error
 		return err
 	}
 	f.target = prefs
+	return nil
+}
+
+func (f *Fake) SaveFeedback(_ int, feedback model.Feedback) error {
+	if err := f.fail("SaveFeedback"); err != nil {
+		return err
+	}
+	f.Feedback = append(f.Feedback, feedback)
 	return nil
 }
 

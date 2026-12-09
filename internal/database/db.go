@@ -54,6 +54,9 @@ type Databaser interface {
 
 	IsUserSuspended(userID int) (bool, error)
 
+	// SaveFeedback stores a feedback message or bug report.
+	SaveFeedback(userID int, feedback model.Feedback) error
+
 	// Stats dashboard snapshots.
 	SaveStatsSnapshot(widgets []model.StatWidget) error
 	GetLatestStatsSnapshot() ([]model.StatWidget, time.Time, error)

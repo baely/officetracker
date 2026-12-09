@@ -27,6 +27,8 @@ func apiRouter(service *v1.Service) func(chi.Router) {
 		r.Route("/developer", developerRouter(service))
 		r.Route("/report", reportRouter(service))
 		r.Route("/health", healthRouter(service))
+		r.With(AllowedAuthMethods(auth.MethodSSO, auth.MethodSecret, auth.MethodExcluded)).
+			Method(http.MethodPost, "/feedback", wrap(service.PostFeedback))
 		// Public, unauthenticated stats endpoint. Returns aggregate-only data.
 		r.Method(http.MethodGet, "/stats", wrap(service.GetStats))
 		r.NotFound(func(w http.ResponseWriter, r *http.Request) {
@@ -107,6 +109,11 @@ func wrapRaw[T any](fn func(T) (model.Response, error)) http.HandlerFunc {
 
 		resp, err := fn(req)
 		if err != nil {
+			var badRequest *model.BadRequestError
+			if errors.As(err, &badRequest) {
+				writeError(w, badRequest.Message, http.StatusBadRequest)
+				return
+			}
 			err = fmt.Errorf("failed to execute request: %w", err)
 			slog.Error(err.Error())
 			writeError(w, internalErrorMsg, http.StatusInternalServerError)

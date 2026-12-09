@@ -1,12 +1,13 @@
-const states = ["untracked", "present", "not present", "other", "scheduled-present", "scheduled-not-present", "scheduled-other"];
 const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September",
     "October", "November", "December"];
 
 // The month (1-12) the tracking year starts on, configurable per user.
 let trackingStartMonth = {{ .TrackingStartMonth }} || 10;
 
-// The user's monthly attendance target percentage (0 = no target set).
+// The user's attendance target percentage (0 = no target set) and the period
+// it is measured over: "monthly" or "weekly" (Monday-Sunday).
 let targetPercent = {{ .TargetPercent }} || 0;
+let targetCadence = {{ .TargetCadence }} === "weekly" ? "weekly" : "monthly";
 
 // trackingYearForMonth0 maps a 0-indexed calendar month + calendar year to its
 // tracking-year label (mirrors util.TrackingYear in Go).
@@ -39,8 +40,7 @@ class Data {
     }
 
     cycleState(dayDOM, direction) {
-        let originalState = parseInt(dayDOM.dataset.state);
-        let previousState = originalState;
+        let previousState = parseInt(dayDOM.dataset.state);
         
         // If this is a scheduled state, convert it to untracked first
         if (previousState >= 4) { // Scheduled states are 4, 5, 6
@@ -50,11 +50,8 @@ class Data {
         // Only cycle through the first 4 states (0-3), not scheduled states
         let currentState = (previousState + direction + 4) % 4;
         let date = dayDOM.textContent;
-        
-        // Remove all state classes (use original state for correct class removal)
-        dayDOM.classList.remove(getClassForState(states[originalState]));
-        
-        dayDOM.classList.add(getClassForState(states[currentState]));
+
+        // The cell's colour is driven entirely by data-state (see app.css)
         dayDOM.dataset.state = currentState;
         this.updateState(date, currentState);
     }
@@ -65,6 +62,7 @@ class Data {
         );
         Data.calendarDOM.removeAttribute("id");
         calendarDOM.id = "calendar";
+        calendarDOM.className = "calendar";
         Data.calendarDOM.replaceWith(calendarDOM);
         Data.calendarDOM = calendarDOM;
     }
@@ -76,24 +74,31 @@ class Data {
         Data.notesDOM.value = this.notes[this.currentMonth+1];
     }
 
-    // drawTarget renders the monthly attendance target: progress so far this
-    // month, how many more office days are needed to meet the target, and an
-    // inline picker to set/adjust the target; saving updates the projection
-    // immediately.
+    // drawTarget renders the attendance target: progress for the current
+    // period (month or week), how many more office days are needed to meet the
+    // target, and inline controls to adjust the target and its cadence; saving
+    // updates the projection immediately.
     drawTarget() {
         const elem = Data.targetDOM;
         let status;
         if (targetPercent <= 0) {
-            status = "No monthly attendance target set.";
+            status = "No attendance target set.";
+        } else if (targetCadence === "weekly") {
+            status = this.weeklyTargetStatus();
         } else {
             status = this.targetStatus();
         }
 
         elem.innerHTML = status + "<br>" +
-            'Target: <input type="number" id="target-inline" min="0" max="100" step="10"> %';
+            '<label for="target-inline">Target</label> ' +
+            '<input type="number" class="input-narrow" id="target-inline" min="0" max="100" step="10"> % ' +
+            '<select class="select-compact" id="target-cadence-inline" aria-label="Target cadence">' +
+            '<option value="monthly">per month</option><option value="weekly">per week</option></select>';
         const input = document.getElementById("target-inline");
+        const cadence = document.getElementById("target-cadence-inline");
         if (targetPercent > 0) { input.value = targetPercent; }
-        input.addEventListener("change", () => {
+        cadence.value = targetCadence;
+        const save = () => {
             let value = parseInt(input.value, 10);
             if (isNaN(value) || value < 0) { value = 0; } // 0 = no target
             if (value > 100) { value = 100; }
@@ -104,14 +109,66 @@ class Data {
                 },
                 body: JSON.stringify({
                     data: {
-                        target_percent: value
+                        target_percent: value,
+                        target_cadence: cadence.value
                     }
                 }),
                 credentials: "include"
             });
             targetPercent = value;
+            targetCadence = cadence.value;
             this.drawTarget();
-        });
+        };
+        input.addEventListener("change", save);
+        cadence.addEventListener("change", save);
+    }
+
+    // weeklyTargetStatus builds the progress sentences for a weekly target:
+    // the week containing today (when it overlaps the month on screen), then
+    // how many of this month's completed weeks met the target.
+    weeklyTargetStatus() {
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const monthStart = new Date(this.currentYear, this.currentMonth, 1);
+        const monthEnd = new Date(this.currentYear, this.currentMonth + 1, 0);
+
+        let thisWeek = null;
+        let completed = 0, onTarget = 0;
+        for (let monday = mondayOf(monthStart); monday <= monthEnd; monday = addDays(monday, 7)) {
+            const sunday = addDays(monday, 6);
+            const week = weekTotals(this.state, this.currentMonth, this.currentYear, monday, sunday);
+            if (sunday < today) {
+                if (week.total === 0) { continue; } // nothing to judge
+                completed++;
+                if (week.present * 100 >= targetPercent * week.total) { onTarget++; }
+            } else if (monday <= today) {
+                thisWeek = week;
+                // Remaining weekdays that aren't tracked yet are assumed to be
+                // work days, as in the monthly projection.
+                thisWeek.projectedTotal = week.total;
+                for (let date = today; date <= sunday; date = addDays(date, 1)) {
+                    const dow = date.getDay();
+                    if (dow === 0 || dow === 6) { continue; }
+                    if (stateOn(this.state, this.currentMonth, this.currentYear, date) === 0) { thisWeek.projectedTotal++; }
+                }
+            }
+        }
+
+        const lines = [];
+        if (thisWeek) {
+            const needed = Math.max(0, Math.ceil(targetPercent / 100 * thisWeek.projectedTotal) - thisWeek.present);
+            lines.push(needed > 0
+                ? `<span class="num">${needed}</span> more office day${needed === 1 ? "" : "s"} needed this week.`
+                : "Target met for this week.");
+            const percentage = thisWeek.total > 0 ? ((thisWeek.present / thisWeek.total) * 100).toFixed(1) : "0.0";
+            lines.push(`In office <span class="num">${thisWeek.present}</span> of <span class="num">${thisWeek.total}</span> tracked days this week (<span class="num">${percentage}%</span>).`);
+        }
+        if (completed > 0) {
+            lines.push(`On target in <span class="num">${onTarget}</span> of <span class="num">${completed}</span> completed week${completed === 1 ? "" : "s"} this month.`);
+        } else if (!thisWeek) {
+            lines.push("No completed weeks to measure in this month yet.");
+        }
+        return lines.join("<br>");
     }
 
     // targetStatus builds the progress sentences for the current month against
@@ -319,9 +376,8 @@ function generateCalendar(month, year, currState, callback) {
                 if (month+1 in currState && currentDate.getDate() in currState[month+1]) {
                     cellState = currState[month+1][currentDate.getDate()];
                 }
-                td.dataset.state = cellState; // Initial state
-                td.classList.add(getClassForState(states[td.dataset.state]));
-                
+                td.dataset.state = cellState; // Initial state; styled via data-state
+
                 if (currentDate.getTime() === today.getTime()) { td.classList.add('today'); }
                 td.addEventListener('click', function () { callback(this, 1); });
                 td.addEventListener('contextmenu', function (event) {
@@ -344,27 +400,6 @@ function generateCalendar(month, year, currState, callback) {
     table.appendChild(tbody);
     calendar.appendChild(table);
     return calendar;
-}
-
-function getClassForState(state) {
-    switch (state) {
-        case "untracked":
-            return "untracked";
-        case "present":
-            return "present";
-        case "not present":
-            return "not-present";
-        case "other":
-            return "other";
-        case "scheduled-present":
-            return "scheduled-home";
-        case "scheduled-not-present":
-            return "scheduled-office";
-        case "scheduled-other":
-            return "scheduled-other";
-        default:
-            return "untracked";
-    }
 }
 
 function mapState(payload) {
@@ -392,6 +427,42 @@ function mapNotes(payload) {
 }
 
 function formatDate(year, month) { return year + "-" + (month + 1).toString().padStart(2, "0"); }
+
+// Date helpers for weekly targets. Weeks run Monday to Sunday, like the grid.
+function addDays(date, days) {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+}
+
+function mondayOf(date) {
+    return addDays(date, -((date.getDay() + 6) % 7));
+}
+
+// stateOn returns the attendance state for a date. State is loaded one
+// tracking year at a time (the one containing viewMonth0/viewYear), so days
+// of a week that fall outside that year read as untracked.
+function stateOn(currState, viewMonth0, viewYear, date) {
+    if (trackingYearForMonth0(date.getMonth(), date.getFullYear()) !== trackingYearForMonth0(viewMonth0, viewYear)) {
+        return 0;
+    }
+    const days = currState[date.getMonth() + 1];
+    return (days && days[date.getDate()]) || 0;
+}
+
+// weekTotals counts office days and tracked work days from `from` to `to`
+// inclusive, the same way the monthly totals do.
+function weekTotals(currState, viewMonth0, viewYear, from, to) {
+    let present = 0, total = 0;
+    for (let date = from; date <= to; date = addDays(date, 1)) {
+        const state = stateOn(currState, viewMonth0, viewYear, date);
+        if (state === 2 || state === 5) {
+            present++;
+            total++;
+        } else if (state === 1 || state === 4) {
+            total++;
+        }
+    }
+    return { present, total };
+}
 
 function calculateRunningTotal(currState, month, year, upToDay) {
     let presentDays = 0;
@@ -470,7 +541,16 @@ function showTooltip(event, currState, month, year, day) {
     let tooltip = document.createElement('div');
     tooltip.className = 'day-tooltip';
     tooltip.id = 'calendar-tooltip';
-    tooltip.innerHTML = `<strong>Through ${monthNames[month]} ${day}:</strong><br>` +
+    // With a weekly target, lead with the week so far (Monday to this day)
+    let weekLine = "";
+    if (targetCadence === "weekly") {
+        const hovered = new Date(year, month, day);
+        const week = weekTotals(currState, month, year, mondayOf(hovered), hovered);
+        const weekPercentage = week.total > 0 ? ((week.present / week.total) * 100).toFixed(1) : "0.0";
+        weekLine = `Week: ${week.present}/${week.total} days (${weekPercentage}%)<br>`;
+    }
+
+    tooltip.innerHTML = `<strong>Through ${monthNames[month]} ${day}:</strong><br>` + weekLine +
         `Month: ${monthTotal.presentDays}/${monthTotal.totalWorkDays} days (${monthTotal.percentage}%)<br>` +
         `Year: ${allTimeTotal.presentDays}/${allTimeTotal.totalWorkDays} days (${allTimeTotal.percentage}%)`;
 

@@ -24,6 +24,7 @@ type formPage struct {
 	YearlyNotes        template.JS
 	TrackingStartMonth int
 	TargetPercent      int
+	TargetCadence      string
 }
 
 func serveForm(w http.ResponseWriter, r *http.Request, page formPage) {
@@ -88,6 +89,30 @@ func servePrivacy(w http.ResponseWriter, r *http.Request, page privacyPage) {
 	}
 }
 
+type feedbackPage struct {
+	basePage
+}
+
+func serveFeedback(w http.ResponseWriter, r *http.Request, page feedbackPage) {
+	page.basePage = getBasePageData(r)
+	if err := embed.Feedback.Execute(w, page); err != nil {
+		err = fmt.Errorf("failed to execute feedback template: %w", err)
+		errorPage(w, r, err, internalErrorMsg, http.StatusInternalServerError)
+	}
+}
+
+type helpPage struct {
+	basePage
+}
+
+func serveHelp(w http.ResponseWriter, r *http.Request, page helpPage) {
+	page.basePage = getBasePageData(r)
+	if err := embed.Help.Execute(w, page); err != nil {
+		err = fmt.Errorf("failed to execute help template: %w", err)
+		errorPage(w, r, err, internalErrorMsg, http.StatusInternalServerError)
+	}
+}
+
 type suspendedPage struct {
 	basePage
 }
@@ -112,6 +137,9 @@ type reportPage struct {
 	Year     int
 	Rows     []reportRow
 	Headline string
+	// WeeklyHeadline summarises weekly-target compliance; empty unless the
+	// user has a weekly target.
+	WeeklyHeadline string
 }
 
 func serveReport(w http.ResponseWriter, r *http.Request, page reportPage) {
@@ -168,6 +196,55 @@ func buildReportSummary(state model.YearState, year, startMonth int) ([]reportRo
 	}
 	headline := fmt.Sprintf("Present in office for %d out of %d days. (%.2f%%)", totalPresent, totalDays, percent)
 	return rows, headline
+}
+
+// buildWeeklySummary counts, for a tracking year, the weeks (Monday-Sunday)
+// that met a weekly attendance target. Only weeks that have fully ended before
+// today and contain at least one work day are judged. Days are counted the same
+// way as buildReportSummary; a week straddling the edge of the tracking year
+// only sees the days inside it.
+func buildWeeklySummary(state model.YearState, year, startMonth, targetPercent int, today time.Time) (onTarget, weeks int) {
+	type tally struct{ present, total int }
+	start, end := util.TrackingYearRange(year, startMonth)
+	byWeek := make(map[time.Time]*tally)
+	var order []time.Time
+	for d := start; d.Before(end); d = d.AddDate(0, 0, 1) {
+		day, ok := state.Months[int(d.Month())].Days[d.Day()]
+		if !ok {
+			continue
+		}
+		var present, total int
+		switch day.State {
+		case model.StateWorkFromOffice, model.StateScheduledWorkFromOffice:
+			present, total = 1, 1
+		case model.StateWorkFromHome, model.StateScheduledWorkFromHome:
+			total = 1
+		default:
+			continue
+		}
+		monday := d.AddDate(0, 0, -((int(d.Weekday()) + 6) % 7))
+		t, seen := byWeek[monday]
+		if !seen {
+			t = &tally{}
+			byWeek[monday] = t
+			order = append(order, monday)
+		}
+		t.present += present
+		t.total += total
+	}
+
+	todayDate := time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, start.Location())
+	for _, monday := range order {
+		if !monday.AddDate(0, 0, 6).Before(todayDate) {
+			continue // week still in progress, or in the future
+		}
+		weeks++
+		t := byWeek[monday]
+		if t.present*100 >= targetPercent*t.total {
+			onTarget++
+		}
+	}
+	return onTarget, weeks
 }
 
 type statWidgetGroup struct {
