@@ -7,8 +7,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Calistoga&display=swap" rel="stylesheet">
-    <link href="/static/app.css?v=10" rel="stylesheet">
-    <link href="/static/themes.css?v=5" rel="stylesheet">
+    <!-- Display faces for the 100 users celebration (banner emblem, 100! theme
+         wordmark and background), subset to just the glyphs used. -->
+    <link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Anton&family=Bungee&family=Fontdiner+Swanky&family=Lobster&family=Monoton&family=Pacifico&family=Shrikhand&text=Officetracker100%21&display=swap" rel="stylesheet">
+    <link href="/static/app.css?v=11" rel="stylesheet">
+    <link href="/static/themes.css?v=6" rel="stylesheet">
 </head>
 <body>
 <!-- Dynamic theme elements -->
@@ -38,6 +41,19 @@
             {{end}}
         </nav>
     </header>
+    {{if .IsLoggedIn}}
+    <!-- 100 users celebration. Dismissal is remembered in localStorage. -->
+    <section class="celebration" id="celebration" hidden>
+        <button type="button" class="celebration-close" aria-label="Dismiss">&times;</button>
+        <div class="celebration-inner">
+            <span class="celebration-badge" aria-hidden="true"><span>1</span><span>0</span><span>0</span><span>!</span></span>
+            <p>
+                🎉 Thank you for being one of Officetracker's 100 users! To celebrate with me, try the new
+                "100!" theme from the <a href="/settings#appearance">settings page</a>.
+            </p>
+        </div>
+    </section>
+    {{end}}
     {{ block "postheader" .}}{{end}}
     <div class="page">
         <h1 class="page-title">{{block "title" .}}{{end}}</h1>
@@ -288,6 +304,19 @@ function applyTheme(themeName, weatherEnabled, timeBasedEnabled) {
                 fetchMelbourneWeather();
             }
         }
+
+        // "100!" theme: inline the tiled SVG (not an <img> or background-image)
+        // so the Google Fonts loaded in <head> render inside its <text>.
+        if (themeName === 'hundred') {
+            const hundredContainer = document.createElement('div');
+            hundredContainer.className = 'hundred-background';
+            themeElements.appendChild(hundredContainer);
+
+            fetch('/static/hundred.svg?v=1')
+                .then(response => response.text())
+                .then(svg => { hundredContainer.innerHTML = svg; })
+                .catch(error => console.error('Error loading 100! background:', error));
+        }
     }
 }
 
@@ -360,6 +389,45 @@ function fetchMelbourneWeather() {
 
 // Initialize theme when page loads
 document.addEventListener('DOMContentLoaded', initializeTheme);
+
+// 100 users celebration banner: shown until dismissed, with a confetti shower
+// each time it appears.
+(function () {
+    const DISMISS_KEY = 'officetracker-100-banner-dismissed';
+    const PALETTE = ['#D62828', '#E85D04', '#2A9D8F', '#118AB2', '#3A0CA3', '#7209B7', '#B5179E', '#1B9C4B'];
+
+    function launchConfetti(container) {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        for (let i = 0; i < 50; i++) {
+            const piece = document.createElement('span');
+            const size = 6 + Math.random() * 6;
+            piece.className = 'confetti-piece';
+            piece.style.left = (Math.random() * 100) + '%';
+            piece.style.width = size + 'px';
+            piece.style.height = (size * 0.55) + 'px';
+            piece.style.background = PALETTE[i % PALETTE.length];
+            piece.style.animationDelay = (Math.random() * 0.8) + 's';
+            piece.style.animationDuration = (1.8 + Math.random() * 1.6) + 's';
+            piece.style.setProperty('--drift', (Math.random() * 60 - 30) + 'px');
+            piece.style.setProperty('--rot', (Math.random() * 720 - 360) + 'deg');
+            piece.addEventListener('animationend', function () { piece.remove(); });
+            container.appendChild(piece);
+        }
+    }
+
+    const banner = document.getElementById('celebration');
+    if (!banner) return;
+    let dismissed = false;
+    try { dismissed = localStorage.getItem(DISMISS_KEY) === 'true'; } catch (e) {}
+    if (dismissed) return;
+    banner.hidden = false;
+    launchConfetti(banner);
+
+    banner.querySelector('.celebration-close').addEventListener('click', function () {
+        try { localStorage.setItem(DISMISS_KEY, 'true'); } catch (e) {}
+        banner.hidden = true;
+    });
+})();
 </script>
 </body>
 </html>

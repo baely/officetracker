@@ -59,9 +59,18 @@
     --state-soft-ink: #1d2528;
     --color-today: #f5b301;
 
+    /* "100 users" celebration: fixed party colours, the same in every theme */
+    --celebrate-bg: #ffd400;
+    --celebrate-ink: #1a1a1a;
+    --celebrate-red: #d62828;
+    --celebrate-blue: #118ab2;
+    --celebrate-purple: #7209b7;
+    --celebrate-pink: #b5179e;
+
     /* Type */
     --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --font-display: "Calistoga", Georgia, serif;
+    --font-wordmark: var(--font-display);
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     --text-xs: 0.75rem;
     --text-sm: 0.875rem;
@@ -156,7 +165,7 @@ a:hover { text-decoration-thickness: 2px; }
     align-items: center;
     color: var(--color-text);
     display: inline-flex;
-    font-family: var(--font-display);
+    font-family: var(--font-wordmark);
     font-size: var(--text-xl);
     gap: var(--space-2);
     line-height: 1;
@@ -407,6 +416,79 @@ input[type="checkbox"] { accent-color: var(--color-accent); cursor: pointer; hei
     border-bottom: 1px solid var(--color-warning-border);
     color: var(--color-warning-text);
     padding: var(--space-4) var(--space-6);
+}
+
+/* "100 users" celebration banner: dismissible, with a confetti shower that
+   the banner clips (see base.html). */
+.celebration {
+    background-color: var(--celebrate-bg);
+    color: var(--celebrate-ink);
+    font-size: var(--text-sm);
+    overflow: hidden;
+    padding: var(--space-4) var(--space-7) var(--space-4) var(--space-6);
+    position: relative;
+}
+.celebration-inner {
+    align-items: center;
+    display: flex;
+    gap: var(--space-4);
+    position: relative;
+    z-index: 1;
+}
+.celebration p { margin: 0; }
+.celebration a { color: inherit; font-weight: 700; }
+/* Each character of the "100!" emblem gets its own display face and colour,
+   echoing the tiled background of the 100! theme. */
+.celebration-badge {
+    flex: none;
+    font-size: 2.25rem;
+    line-height: 1;
+    transform: rotate(-4deg);
+    white-space: nowrap;
+}
+.celebration-badge span { display: inline-block; }
+.celebration-badge span:nth-child(1) { color: var(--celebrate-red); font-family: "Bungee", sans-serif; }
+.celebration-badge span:nth-child(2) { color: var(--celebrate-blue); font-family: "Monoton", cursive; }
+.celebration-badge span:nth-child(3) { color: var(--celebrate-purple); font-family: "Lobster", cursive; }
+.celebration-badge span:nth-child(4) { color: var(--celebrate-pink); font-family: "Shrikhand", serif; }
+.celebration-close {
+    background: none;
+    border: 0;
+    border-radius: var(--radius-sm);
+    color: inherit;
+    cursor: pointer;
+    font-size: var(--text-xl);
+    line-height: 1;
+    padding: var(--space-1) var(--space-2);
+    position: absolute;
+    right: var(--space-3);
+    top: var(--space-2);
+    z-index: 2;
+}
+.celebration-close:hover { opacity: 0.6; }
+.confetti-piece {
+    animation: confetti-fall ease-in forwards;
+    border-radius: 1px;
+    opacity: 0;
+    pointer-events: none;
+    position: absolute;
+    top: -10px;
+    z-index: 0;
+}
+@keyframes confetti-fall {
+    0%   { opacity: 1; transform: translateY(0) translateX(0) rotate(0deg); }
+    100% { opacity: 0; transform: translateY(120px) translateX(var(--drift, 0px)) rotate(var(--rot, 240deg)); }
+}
+@keyframes celebration-pop {
+    from { opacity: 0; transform: translateY(-10px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .celebration { animation: celebration-pop 0.45s ease-out both; }
+}
+@media (max-width: 480px) {
+    .celebration { padding-left: var(--space-4); }
+    .celebration-badge { font-size: 1.75rem; }
 }
 
 /* Toolbar: previous / title / next */

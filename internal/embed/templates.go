@@ -40,6 +40,9 @@ var (
 	//go:embed static/skyline.svg
 	SkylineSVG []byte
 
+	//go:embed static/hundred.svg
+	HundredSVG []byte
+
 	//go:embed html/setup_old.html
 	Setup []byte
 )

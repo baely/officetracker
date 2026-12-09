@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" aria-hidden="true">
+  <!--
+    "100!" party theme background — tightly packed and brick-staggered
+    (every other row is offset by half a column, so it reads as a wall of
+    100!s rather than a grid). A userSpaceOnUse pattern tiles it seamlessly;
+    the extra j=-1 and j=K columns wrap across the tile edges so there is no
+    visible seam. Inlined into the page (see base.html) so the Google Fonts
+    loaded in <head> render inside these <text> elements.
+  -->
+  <defs>
+    <pattern id="hundredPattern" x="0" y="0" width="1015" height="368" patternUnits="userSpaceOnUse">
+      <g font-size="38" font-weight="400" text-anchor="middle" dominant-baseline="central">
+        <text x="-145" y="23" font-family="'Abril Fatface', serif" fill="#118AB2">100!</text>
+        <text x="0" y="23" font-family="'Fontdiner Swanky', serif" fill="#E85D04">100!</text>
+        <text x="145" y="23" font-family="'Bungee', sans-serif" fill="#3A0CA3">100!</text>
+        <text x="290" y="23" font-family="'Lobster', cursive" fill="#1B9C4B">100!</text>
+        <text x="435" y="23" font-family="'Monoton', cursive" fill="#2A9D8F">100!</text>
+        <text x="580" y="23" font-family="'Pacifico', cursive" fill="#7209B7">100!</text>
+        <text x="725" y="23" font-family="'Anton', sans-serif" fill="#D62828">100!</text>
+        <text x="870" y="23" font-family="'Abril Fatface', serif" fill="#118AB2">100!</text>
+        <text x="1015" y="23" font-family="'Fontdiner Swanky', serif" fill="#E85D04">100!</text>
+        <text x="-73" y="69" font-family="'Bungee', sans-serif" fill="#D62828">100!</text>
+        <text x="72" y="69" font-family="'Monoton', cursive" fill="#B5179E">100!</text>
+        <text x="217" y="69" font-family="'Pacifico', cursive" fill="#E85D04">100!</text>
+        <text x="362" y="69" font-family="'Anton', sans-serif" fill="#3A0CA3">100!</text>
+        <text x="507" y="69" font-family="'Abril Fatface', serif" fill="#1B9C4B">100!</text>
+        <text x="652" y="69" font-family="'Shrikhand', serif" fill="#2A9D8F">100!</text>
+        <text x="797" y="69" font-family="'Fontdiner Swanky', serif" fill="#7209B7">100!</text>
+        <text x="942" y="69" font-family="'Bungee', sans-serif" fill="#D62828">100!</text>
+        <text x="1087" y="69" font-family="'Monoton', cursive" fill="#B5179E">100!</text>
+        <text x="-145" y="115" font-family="'Pacifico', cursive" fill="#7209B7">100!</text>
+        <text x="0" y="115" font-family="'Abril Fatface', serif" fill="#118AB2">100!</text>
+        <text x="145" y="115" font-family="'Shrikhand', serif" fill="#B5179E">100!</text>
+        <text x="290" y="115" font-family="'Fontdiner Swanky', serif" fill="#E85D04">100!</text>
+        <text x="435" y="115" font-family="'Bungee', sans-serif" fill="#3A0CA3">100!</text>
+        <text x="580" y="115" font-family="'Lobster', cursive" fill="#1B9C4B">100!</text>
+        <text x="725" y="115" font-family="'Monoton', cursive" fill="#2A9D8F">100!</text>
+        <text x="870" y="115" font-family="'Pacifico', cursive" fill="#7209B7">100!</text>
+        <text x="1015" y="115" font-family="'Abril Fatface', serif" fill="#118AB2">100!</text>
+        <text x="-73" y="161" font-family="'Shrikhand', serif" fill="#2A9D8F">100!</text>
+        <text x="72" y="161" font-family="'Bungee', sans-serif" fill="#D62828">100!</text>
+        <text x="217" y="161" font-family="'Lobster', cursive" fill="#118AB2">100!</text>
+        <text x="362" y="161" font-family="'Monoton', cursive" fill="#B5179E">100!</text>
+        <text x="507" y="161" font-family="'Pacifico', cursive" fill="#E85D04">100!</text>
+        <text x="652" y="161" font-family="'Anton', sans-serif" fill="#3A0CA3">100!</text>
+        <text x="797" y="161" font-family="'Abril Fatface', serif" fill="#1B9C4B">100!</text>
+        <text x="942" y="161" font-family="'Shrikhand', serif" fill="#2A9D8F">100!</text>
+        <text x="1087" y="161" font-family="'Bungee', sans-serif" fill="#D62828">100!</text>
+        <text x="-145" y="207" font-family="'Lobster', cursive" fill="#1B9C4B">100!</text>
+        <text x="0" y="207" font-family="'Pacifico', cursive" fill="#7209B7">100!</text>
+        <text x="145" y="207" font-family="'Anton', sans-serif" fill="#D62828">100!</text>
+        <text x="290" y="207" font-family="'Abril Fatface', serif" fill="#118AB2">100!</text>
+        <text x="435" y="207" font-family="'Shrikhand', serif" fill="#B5179E">100!</text>
+        <text x="580" y="207" font-family="'Fontdiner Swanky', serif" fill="#E85D04">100!</text>
+        <text x="725" y="207" font-family="'Bungee', sans-serif" fill="#3A0CA3">100!</text>
+        <text x="870" y="207" font-family="'Lobster', cursive" fill="#1B9C4B">100!</text>
+        <text x="1015" y="207" font-family="'Pacifico', cursive" fill="#7209B7">100!</text>
+        <text x="-73" y="253" font-family="'Anton', sans-serif" fill="#3A0CA3">100!</text>
+        <text x="72" y="253" font-family="'Shrikhand', serif" fill="#2A9D8F">100!</text>
+        <text x="217" y="253" font-family="'Fontdiner Swanky', serif" fill="#7209B7">100!</text>
+        <text x="362" y="253" font-family="'Bungee', sans-serif" fill="#D62828">100!</text>
+        <text x="507" y="253" font-family="'Lobster', cursive" fill="#118AB2">100!</text>
+        <text x="652" y="253" font-family="'Monoton', cursive" fill="#B5179E">100!</text>
+        <text x="797" y="253" font-family="'Pacifico', cursive" fill="#E85D04">100!</text>
+        <text x="942" y="253" font-family="'Anton', sans-serif" fill="#3A0CA3">100!</text>
+        <text x="1087" y="253" font-family="'Shrikhand', serif" fill="#2A9D8F">100!</text>
+        <text x="-145" y="299" font-family="'Fontdiner Swanky', serif" fill="#E85D04">100!</text>
+        <text x="0" y="299" font-family="'Lobster', cursive" fill="#1B9C4B">100!</text>
+        <text x="145" y="299" font-family="'Monoton', cursive" fill="#2A9D8F">100!</text>
+        <text x="290" y="299" font-family="'Pacifico', cursive" fill="#7209B7">100!</text>
+        <text x="435" y="299" font-family="'Anton', sans-serif" fill="#D62828">100!</text>
+        <text x="580" y="299" font-family="'Abril Fatface', serif" fill="#118AB2">100!</text>
+        <text x="725" y="299" font-family="'Shrikhand', serif" fill="#B5179E">100!</text>
+        <text x="870" y="299" font-family="'Fontdiner Swanky', serif" fill="#E85D04">100!</text>
+        <text x="1015" y="299" font-family="'Lobster', cursive" fill="#1B9C4B">100!</text>
+        <text x="-73" y="345" font-family="'Monoton', cursive" fill="#B5179E">100!</text>
+        <text x="72" y="345" font-family="'Anton', sans-serif" fill="#3A0CA3">100!</text>
+        <text x="217" y="345" font-family="'Abril Fatface', serif" fill="#1B9C4B">100!</text>
+        <text x="362" y="345" font-family="'Shrikhand', serif" fill="#2A9D8F">100!</text>
+        <text x="507" y="345" font-family="'Fontdiner Swanky', serif" fill="#7209B7">100!</text>
+        <text x="652" y="345" font-family="'Bungee', sans-serif" fill="#D62828">100!</text>
+        <text x="797" y="345" font-family="'Lobster', cursive" fill="#118AB2">100!</text>
+        <text x="942" y="345" font-family="'Monoton', cursive" fill="#B5179E">100!</text>
+        <text x="1087" y="345" font-family="'Anton', sans-serif" fill="#3A0CA3">100!</text>
+      </g>
+    </pattern>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#FFFCEB"/>
+  <rect x="0" y="0" width="100%" height="100%" fill="url(#hundredPattern)"/>
+</svg>
