@@ -163,10 +163,12 @@ class Data {
             const percentage = thisWeek.total > 0 ? ((thisWeek.present / thisWeek.total) * 100).toFixed(1) : "0.0";
             lines.push(`In office <span class="num">${thisWeek.present}</span> of <span class="num">${thisWeek.total}</span> tracked days this week (<span class="num">${percentage}%</span>).`);
         }
-        if (completed > 0) {
-            lines.push(`On target in <span class="num">${onTarget}</span> of <span class="num">${completed}</span> completed week${completed === 1 ? "" : "s"} this month.`);
+        if (completed === 1) {
+            lines.push(`The one finished week this month ${onTarget === 1 ? "met" : "missed"} the target.`);
+        } else if (completed > 1) {
+            lines.push(`Target met in <span class="num">${onTarget}</span> of <span class="num">${completed}</span> finished weeks this month.`);
         } else if (!thisWeek) {
-            lines.push("No completed weeks to measure in this month yet.");
+            lines.push("No finished weeks this month yet.");
         }
         return lines.join("<br>");
     }

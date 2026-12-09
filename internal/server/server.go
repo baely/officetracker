@@ -306,8 +306,14 @@ func (s *Server) handleReport(w http.ResponseWriter, r *http.Request) {
 	var weeklyHeadline string
 	if targetPrefs.TargetPercent > 0 && targetPrefs.TargetCadence == model.TargetCadenceWeekly {
 		onTarget, weeks := buildWeeklySummary(yearlyData.Data, year, startMonth, targetPrefs.TargetPercent, now)
-		if weeks > 0 {
-			weeklyHeadline = fmt.Sprintf("Met the %d%% weekly target in %d of %d completed weeks.", targetPrefs.TargetPercent, onTarget, weeks)
+		if weeks == 1 {
+			verb := "missed"
+			if onTarget == 1 {
+				verb = "met"
+			}
+			weeklyHeadline = fmt.Sprintf("The one finished week so far %s the %d%% weekly target.", verb, targetPrefs.TargetPercent)
+		} else if weeks > 1 {
+			weeklyHeadline = fmt.Sprintf("Met the %d%% weekly target in %d of %d finished weeks.", targetPrefs.TargetPercent, onTarget, weeks)
 		}
 	}
 	serveReport(w, r, reportPage{
