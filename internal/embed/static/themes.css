@@ -1,9 +1,10 @@
 /* Themes for Officetracker.
 
-   A theme is a body class (theme-dark, theme-city-skyline, theme-hundred) that
-   overrides the design tokens declared in app.css. Components are never
-   restyled here; the only non-token rules below belong to the skyline scene
-   and its weather, and to the 100! theme's background. */
+   A theme is a body class (theme-dark, theme-city-skyline, theme-hundred,
+   theme-christmas) that overrides the design tokens declared in app.css.
+   Components are never restyled here; the only non-token rules below belong
+   to the skyline scene and its weather (shared by the Christmas theme), and
+   to the 100! theme's background. */
 
 /* City Skyline Theme.
    The skyline SVG is inlined into .skyline-background, so the CSS variables
@@ -274,6 +275,44 @@
     width: 100%;
     height: 100%;
     pointer-events: none;
+}
+
+/* Christmas theme: the skyline on a snowy night, with snow on the rooftops,
+   fairy lights and a star (the .xmas layers in skyline.svg, switched on by
+   --xmas), under a red header. */
+.theme-christmas {
+    --color-bg: #04091a;
+    --color-surface: rgba(255, 255, 255, 0.95);
+    --color-surface-sunken: rgba(243, 247, 244, 0.92);
+    --color-brand-tint: #b3261e;
+    --color-brand-tint-soft: #f6ecea;
+    --color-header-text: #ffffff;
+    --color-header-text-muted: rgba(255, 255, 255, 0.85);
+    --color-link: #b3261e;
+    --color-accent: #14532d;
+    --color-accent-hover: #1c6b3b;
+    --color-focus: rgba(179, 38, 30, 0.4);
+
+    --xmas: inline;
+    --sky-1: #04091a;
+    --sky-2: #0a1428;
+    --sky-3: #12203a;
+    --sky-4: #1d2e4a;
+    --bldg-far: #1d2c44;
+    --bldg-mid: #131f33;
+    --bldg-front: #090f1b;
+    --win-front: rgba(0, 0, 0, 0.35);
+    --win-glass: rgba(28, 42, 60, 0.6);
+    --lit: 1;
+    --lit-mid: 0.9;
+    --stars: 1;
+    --sun-op: 0;
+    --moon-op: 1;
+    --cloud: #243348;
+    --cloud-op: 0.45;
+    --birds: 0;
+    --beacon: 1;
+    --city-glow: 0.3;
 }
 
 /* Animations for weather effects */
