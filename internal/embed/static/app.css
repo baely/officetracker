@@ -48,11 +48,6 @@
     --color-inverse-bg: #1d2528;
     --color-inverse-text: #ffffff;
 
-    /* Celebration accent (100 users badge) */
-    --color-celebrate-from: #ff8a00;
-    --color-celebrate-to: #ff0080;
-    --color-on-celebrate: #ffffff;
-
     /* Attendance states: solid = recorded, soft = projected from the schedule */
     --state-home: #4caf50;
     --state-office: #f44336;
@@ -168,23 +163,6 @@ a:hover { text-decoration-thickness: 2px; }
     text-decoration: none;
 }
 .wordmark img { height: 26px; width: 26px; }
-
-.brand { align-items: center; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
-
-/* 100 users celebration: confetti canvas placed over the logo by base.html */
-.confetti-canvas { pointer-events: none; position: absolute; z-index: 950; }
-
-/* 100 users celebration badge beside the wordmark */
-.badge-celebrate {
-    background: linear-gradient(135deg, var(--color-celebrate-from), var(--color-celebrate-to));
-    border-radius: 999px;
-    color: var(--color-on-celebrate);
-    font-size: var(--text-xs);
-    font-weight: 700;
-    line-height: 1;
-    padding: var(--space-1) var(--space-2);
-    white-space: nowrap;
-}
 
 .site-nav { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .site-nav a {
