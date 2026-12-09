@@ -1,0 +1,35 @@
+<div class="feedback" data-feedback>
+    <form class="form">
+        {{ if .IsStandalone }}
+        <p class="notice">
+            This is a self-hosted instance, so messages are saved to your own database and aren't sent anywhere.
+            To reach the maintainers, <a href="https://github.com/baely/officetracker/issues">open an issue on GitHub</a>.
+        </p>
+        {{ end }}
+        <label class="field">
+            <span class="field-label">What's it about?</span>
+            <select name="kind">
+                <option value="feedback">An idea or general feedback</option>
+                <option value="bug">Something isn't working</option>
+            </select>
+        </label>
+        <label class="field">
+            <span class="field-label">Message</span>
+            <textarea name="message" maxlength="4000" required></textarea>
+        </label>
+        <label class="field">
+            <span class="field-label">Email for a reply <span class="muted">(optional)</span></span>
+            <input type="email" name="contact" maxlength="200" autocomplete="email">
+        </label>
+        <p class="notice notice-danger" data-feedback-error role="alert" hidden></p>
+        <div class="btn-row">
+            <button class="btn btn-primary" type="submit">Send</button>
+        </div>
+    </form>
+    <div data-feedback-done hidden>
+        <p class="notice" data-feedback-done-message role="status"></p>
+        <div class="btn-row">
+            <button class="btn" data-feedback-again type="button">Send another</button>
+        </div>
+    </div>
+</div>

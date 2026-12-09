@@ -1,30 +1,74 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { MonthDays } from '../api';
-import { targetProgress } from '../stats';
+import { MonthDays, TargetCadence } from '../api';
+import { targetProgress, weeklyTargetProgress } from '../stats';
 import { colors, radius, spacing } from '../theme';
 
 interface Props {
-  days: MonthDays;
+  // The loaded tracking year, keyed month (1-12) -> day -> state.
+  yearData: Record<number, MonthDays>;
   targetPercent: number; // 0 = no target set
+  cadence: TargetCadence;
   year: number;
   month: number; // 1-12
+  startMonth: number; // tracking-year start month (1-12)
 }
 
-// Monthly attendance target progress for the viewed month, mirroring the web
-// form page's target box: days-needed first, then tracked progress.
-function TargetBox({ days, targetPercent, year, month }: Props) {
+// Attendance target progress for the viewed month, mirroring the web
+// calendar's target box: days-needed first, then tracked progress. A weekly
+// target reports on the current week, then on the month's completed weeks.
+function TargetBox({ yearData, targetPercent, cadence, year, month, startMonth }: Props) {
   if (targetPercent <= 0) {
     return (
       <View style={styles.box}>
         <Text style={styles.line}>
-          No monthly attendance target set. You can set one in Settings.
+          No attendance target set. You can set one in Settings.
         </Text>
       </View>
     );
   }
 
-  const p = targetProgress(days, targetPercent, year, month);
+  if (cadence === 'weekly') {
+    const w = weeklyTargetProgress(yearData, targetPercent, year, month, startMonth);
+    return (
+      <View style={styles.box}>
+        {w.thisWeek && (
+          <>
+            <Text style={styles.line}>
+              {w.thisWeek.needed > 0 ? (
+                <>
+                  <Text style={styles.num}>{w.thisWeek.needed}</Text> more office{' '}
+                  {w.thisWeek.needed === 1 ? 'day' : 'days'} needed this week.
+                </>
+              ) : (
+                'Target met for this week.'
+              )}
+            </Text>
+            <Text style={styles.line}>
+              In office <Text style={styles.num}>{w.thisWeek.office}</Text> of{' '}
+              <Text style={styles.num}>{w.thisWeek.total}</Text> tracked days this
+              week (<Text style={styles.num}>{w.thisWeek.percent.toFixed(1)}%</Text>).
+            </Text>
+          </>
+        )}
+        {w.completedWeeks > 0 ? (
+          <Text style={styles.line}>
+            On target in <Text style={styles.num}>{w.weeksOnTarget}</Text> of{' '}
+            <Text style={styles.num}>{w.completedWeeks}</Text> completed{' '}
+            {w.completedWeeks === 1 ? 'week' : 'weeks'} this month.
+          </Text>
+        ) : (
+          !w.thisWeek && (
+            <Text style={styles.line}>
+              No completed weeks to measure in this month yet.
+            </Text>
+          )
+        )}
+      </View>
+    );
+  }
+
+  const p = targetProgress(yearData[month] ?? {}, targetPercent, year, month);
   return (
     <View style={styles.box}>
       <Text style={styles.line}>

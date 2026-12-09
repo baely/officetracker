@@ -7,321 +7,222 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Calistoga&display=swap" rel="stylesheet">
-    <link href="/static/themes.css?v=4" rel="stylesheet">
-    <style>
-        html, body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; margin: 0; padding: 0; }
-        body { background-color: #f7f8f8; height: 100vh; overflow-x: hidden; overflow-y: auto; width: 100vw; }
-        main { background-color: white; margin: 0 auto; max-width: 540px; min-height: calc(100vh - 96px); padding: 48px; }
-        main > nav { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; column-gap: 24px; row-gap: 2px; background-color: #dee !important; margin: -48px -48px 0; padding: 36px 48px 24px; }
-        main > nav h1 { font-family: "Calistoga", serif; font-size: 1.6em; margin: 0; }
-        main > nav h1 a:link, main > nav h1 a:visited { text-decoration: none; }
-        main > nav h1 img { height: 26px; margin: 0 6px -3px 0; }
-        main > nav a:link, main > nav a:visited { color: inherit; }
-        main > nav div.nav-links { display: flex; gap: 18px; }
-        main > nav div.nav-links > a { font-size: 0.95em; opacity: 0.72; text-decoration: none; }
-        main > nav div.nav-links > a:hover { opacity: 1; text-decoration: underline; text-underline-offset: 4px; }
-
-        section.notification {
-            background-color: #fc0;
-            margin: 0px -48px 0;
-            padding: 32px 48px 32px;
-        }
-
-        .login-btn {
-            padding: 10px;
-            border-radius: 4px;
-            border: none;
-            background-color: #24292e;
-            color: white;
-            cursor: pointer;
-            font-size: inherit;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-sizing: border-box;
-        }
-        .login-btn:hover {
-            background-color: #1c2025;
-        }
-        #calendar-nav {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 20px;
-        }
-
-        #calendar-nav #month-year, #calendar-nav #report-year {
-            font-weight: bold;
-            font-size: 1.5em;
-            margin: 10px;
-        }
-
-        #calendar {
-            display: grid;
-            gap: 0.5rem;
-            margin: auto;
-            width: 100%;
-            box-sizing: border-box;
-        }
-
-        .weekday-header, .day {
-            border: 1px solid #dee2e6; /* Bootstrap-like border color */
-            padding: 0.5rem;
-            text-align: center;
-            background-color: #f8f9fa; /* Bootstrap-like background color */
-        }
-
-        .weekday-header {
-            font-weight: bold;
-            color: #495057; /* Bootstrap-like text color */
-        }
-
-        .day {
-            cursor: pointer;
-            transition: background-color 0.3s ease;
-        }
-
-        .legend {
-            display: flex;
-            justify-content: center;
-            flex-wrap: wrap;
-            margin-top: 1rem;
-        }
-
-        .legend-item {
-            display: flex;
-            align-items: center;
-            margin-right: 1rem;
-            margin-bottom: 0.5rem;
-        }
-
-        .legend-color {
-            width: 1rem;
-            height: 1rem;
-            border: 1px solid #dee2e6;
-            margin-right: 0.5rem;
-        }
-
-        #target-progress {
-            text-align: center;
-            color: #495057;
-            margin: 0.25rem 0 0;
-            line-height: 1.6;
-            background-color: #f8f9fa;
-            border: 1px solid #dee2e6;
-            border-radius: 6px;
-            padding: 10px 12px;
-        }
-
-        #target-progress .num {
-            font-weight: 600;
-            color: #212529;
-        }
-
-        #target-progress input {
-            width: 60px;
-            padding: 6px 8px;
-            border: 1px solid #dee2e6;
-            border-radius: 4px;
-        }
-
-        .moved-note {
-            color: #6b7280;
-            font-size: 0.875rem;
-            text-align: center;
-        }
-
-        .untracked { background-color: #FFFFFF; }
-        .present { background-color: #4CAF50; }
-        .not-present { background-color: #F44336; }
-        .other { background-color: #2196F3; }
-        
-        /* Lighter scheduled state styles */
-        .scheduled-home { background-color: #C8E6C9; } /* Light green for scheduled work from home */
-        .scheduled-office { background-color: #FFCDD2; } /* Light red for scheduled in office */
-        .scheduled-other { background-color: #BBDEFB; } /* Light blue for scheduled other */
-
-        .today {
-            border: 5px solid #FFC107;
-            font-weight: bold;
-            padding: 3px;
-        }
-
-        textarea#notes {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #dee2e6;
-            border-radius: 4px;
-            font-family: Arial, sans-serif;
-            font-size: 1rem;
-            line-height: 1.5;
-            color: #495057;
-            background-color: #f8f9fa;
-            box-sizing: border-box;
-            resize: vertical;
-        }
-
-        .summary-container table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        .summary-container th, .summary-container td {
-            border: 1px solid #ddd;
-            padding: 8px;
-            text-align: left;
-        }
-
-        .summary-container th {
-            background-color: #f4f4f4;
-        }
-
-        input#api-key {
-            width: 100%;
-        }
-        
-        /* Theme selector styles */
-        .theme-selector {
-            margin: 1rem 0;
-        }
-        
-        .theme-selector label {
-            display: block;
-            margin-bottom: 0.5rem;
-        }
-        
-        .theme-selector select {
-            padding: 0.5rem;
-            border-radius: 4px;
-            border: 1px solid #dee2e6;
-            background-color: white;
-            color: #495057;
-        }
-        
-        .theme-option {
-            margin: 0.5rem 0;
-        }
-        
-        .theme-option label {
-            margin-left: 0.5rem;
-        }
-        
-        /* Improved checkbox styling */
-        .checkbox-wrapper {
-            display: flex;
-            align-items: center;
-        }
-        
-        .checkbox-wrapper input[type="checkbox"] {
-            margin: 0;
-            margin-right: 0.5rem;
-        }
-        
-        /* Schedule calendar styles */
-        .schedule-container {
-            margin: 1rem 0;
-        }
-        
-        .schedule-container table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-        
-        .schedule-day {
-            border: 1px solid #dee2e6;
-            padding: 1rem;
-            text-align: center;
-            cursor: pointer;
-            transition: background-color 0.3s ease;
-            width: calc(100% / 7);
-        }
-        
-        .schedule-day:hover {
-            background-color: #e9ecef;
-        }
-        
-        .schedule-day[data-state="0"] {
-            background-color: #f8f9fa; /* Untracked */
-        }
-        
-        .schedule-day[data-state="1"] {
-            background-color: #4CAF50; /* Work from Home */
-            color: white;
-        }
-        
-        .schedule-day[data-state="2"] {
-            background-color: #F44336; /* In office */
-            color: white;
-        }
-        
-        .schedule-day[data-state="3"] {
-            background-color: #2196F3; /* Other */
-            color: white;
-        }
-        
-        .schedule-day .day-header {
-            font-weight: bold;
-            margin-bottom: 0.5rem;
-        }
-        
-        .schedule-day .schedule-state {
-            font-size: 0.85em;
-        }
-
-        /* Tooltip styles for calendar running total */
-        .day-tooltip {
-            position: absolute;
-            background-color: #333;
-            color: white;
-            padding: 8px 12px;
-            border-radius: 4px;
-            font-size: 0.85em;
-            white-space: nowrap;
-            z-index: 1000;
-            pointer-events: none;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
-        }
-
-        .day-tooltip::after {
-            content: '';
-            position: absolute;
-            top: 100%;
-            left: 50%;
-            margin-left: -5px;
-            border-width: 5px;
-            border-style: solid;
-            border-color: #333 transparent transparent transparent;
-        }
-    </style>
+    <!-- Display faces for the 100 users celebration (banner emblem, 100! theme
+         wordmark and background), subset to just the glyphs used. -->
+    <link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Anton&family=Bungee&family=Fontdiner+Swanky&family=Lobster&family=Monoton&family=Pacifico&family=Shrikhand&text=Officetracker100%21&display=swap" rel="stylesheet">
+    <link href="/static/app.css?v=11" rel="stylesheet">
+    <link href="/static/themes.css?v=6" rel="stylesheet">
 </head>
 <body>
 <!-- Dynamic theme elements -->
 <div id="theme-elements"></div>
+<script>
+// Apply the saved theme class before first paint so the page doesn't flash
+// the default theme; initializeTheme() below does the full setup.
+(function () {
+    try {
+        var theme = localStorage.getItem('officetracker-theme');
+        if (theme && theme !== 'default') { document.body.classList.add('theme-' + theme); }
+    } catch (e) {}
+})();
+</script>
 
-<main>
-    <nav>
-        <h1><a href="/"><img src="/static/office-building.png" alt="Office building"/>Officetracker</a></h1>
-        <div class="nav-links">
+<main class="shell">
+    <header class="site-header">
+        <a class="wordmark" href="/"><img src="/static/office-building.png" alt=""/><span class="wordmark-text">Officetracker</span></a>
+        <nav class="site-nav" aria-label="Main">
             {{if .IsLoggedIn}}
+                <a href="/" data-nav="calendar">Calendar</a>
                 <a href="/report">Report</a>
                 <a href="/settings">Settings</a>
                 {{if not .IsStandalone}}<a href="/logout">Log out</a>{{end}}
             {{else}}
                 <a href="/login">Log in</a>
             {{end}}
+        </nav>
+    </header>
+    {{if .IsLoggedIn}}
+    <!-- 100 users celebration. Dismissal is remembered in localStorage. -->
+    <section class="celebration" id="celebration" hidden>
+        <button type="button" class="celebration-close" aria-label="Dismiss">&times;</button>
+        <div class="celebration-inner">
+            <span class="celebration-badge" aria-hidden="true"><span>1</span><span>0</span><span>0</span><span>!</span></span>
+            <p>
+                🎉 Thank you for being one of Officetracker's 100 users! To celebrate with me, try the new
+                "100!" theme from the <a href="/settings#appearance">settings page</a>.
+            </p>
         </div>
-    </nav>
+    </section>
+    {{end}}
     {{ block "postheader" .}}{{end}}
-    <h2>{{block "title" .}}{{end}}</h2>
-    <section>{{block "content" .}}{{end}}</section>
-    
-    <footer style="margin-top: 48px; padding: 24px 0; border-top: 1px solid #dee; text-align: center; color: #666;">
-        <p>
-            <a href="/stats" style="margin: 0 8px; color: #666;">Stats</a>
-            <a href="/tos" style="margin: 0 8px; color: #666;">Terms of Service</a>
-            <a href="/privacy" style="margin: 0 8px; color: #666;">Privacy Policy</a>
-        </p>
+    <div class="page">
+        <h1 class="page-title">{{block "title" .}}{{end}}</h1>
+        <section>{{block "content" .}}{{end}}</section>
+    </div>
+
+    <footer class="site-footer">
+        <a href="/help">Help</a>
+        <a href="/feedback">Feedback</a>
+        <a href="/stats">Stats</a>
+        {{if not .IsStandalone}}
+        <a href="/tos">Terms of Service</a>
+        <a href="/privacy">Privacy Policy</a>
+        {{end}}
     </footer>
 </main>
+
+<!-- Floating help button: a small menu, with the feedback form inline -->
+<details class="help-fab" id="help-fab">
+    <summary aria-label="Help and feedback" title="Help and feedback">?</summary>
+    <div class="help-panel">
+        <nav class="help-menu" data-help-view="menu" aria-label="Help and feedback">
+            <a href="/help">Help</a>
+            {{if .IsLoggedIn}}
+            <button type="button" data-help-show="feedback">Send feedback</button>
+            {{else}}
+            <a href="/feedback">Send feedback</a>
+            {{end}}
+        </nav>
+        {{if .IsLoggedIn}}
+        <div class="help-feedback" data-help-view="feedback" hidden>
+            <div class="help-panel-head">
+                <button type="button" class="btn btn-sm" data-help-show="menu" aria-label="Back to menu">&lsaquo;</button>
+                <strong>Send feedback</strong>
+            </div>
+            {{ template "feedback-form.html" . }}
+        </div>
+        {{end}}
+    </div>
+</details>
+
+<script>
+// Feedback forms (the /feedback page and the one inside the help button).
+// Each [data-feedback] block is independent, so nothing here relies on ids.
+function initFeedback(root) {
+    const form = root.querySelector('form');
+    const done = root.querySelector('[data-feedback-done]');
+    const errorBox = root.querySelector('[data-feedback-error]');
+    const submit = form.querySelector('button[type="submit"]');
+    const kind = form.elements.kind;
+    const message = form.elements.message;
+    const contact = form.elements.contact;
+
+    const placeholders = {
+        feedback: "What would make Officetracker better for you?",
+        bug: "What happened, and what did you expect to happen instead?"
+    };
+    function syncKind() { message.placeholder = placeholders[kind.value]; }
+    kind.addEventListener('change', syncKind);
+    syncKind();
+
+    form.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        errorBox.hidden = true;
+        submit.disabled = true;
+        try {
+            const response = await fetch('/api/v1/feedback', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    data: { kind: kind.value, message: message.value, contact: contact.value, page: window.location.pathname }
+                }),
+                credentials: 'include'
+            });
+            if (!response.ok) {
+                let reason = 'Something went wrong sending that. Please try again.';
+                if (response.status === 400) {
+                    try { reason = (await response.json()).message || reason; } catch (e) {}
+                } else if (response.status === 401) {
+                    reason = 'You have been logged out. Log in again to send this.';
+                } else if (response.status === 429) {
+                    reason = 'Too many requests. Please try again in a little while.';
+                }
+                throw new Error(reason);
+            }
+            const replyTo = contact.value.trim();
+            root.querySelector('[data-feedback-done-message]').textContent = replyTo
+                ? "Thanks, that's been sent. We'll reply to " + replyTo + " if we need to follow up."
+                : "Thanks, that's been sent.";
+            message.value = '';
+            form.hidden = true;
+            done.hidden = false;
+        } catch (error) {
+            errorBox.textContent = error instanceof TypeError
+                ? "Couldn't reach the server. Check your connection and try again."
+                : error.message;
+            errorBox.hidden = false;
+        } finally {
+            submit.disabled = false;
+        }
+    });
+
+    root.querySelector('[data-feedback-again]').addEventListener('click', function () {
+        done.hidden = true;
+        form.hidden = false;
+        message.focus();
+    });
+}
+document.querySelectorAll('[data-feedback]').forEach(initFeedback);
+
+// Floating help button: switch between its menu and the feedback form, and
+// close on Escape or a click outside it.
+(function () {
+    const fab = document.getElementById('help-fab');
+    const views = fab.querySelectorAll('[data-help-view]');
+    function show(name) {
+        views.forEach(function (view) { view.hidden = view.dataset.helpView !== name; });
+    }
+    function focusDraft() {
+        const draft = fab.querySelector('textarea');
+        if (draft && draft.offsetParent !== null) { draft.focus(); }
+    }
+    fab.querySelectorAll('[data-help-show]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            show(button.dataset.helpShow);
+            focusDraft();
+        });
+    });
+    fab.addEventListener('toggle', function () {
+        if (fab.open) {
+            focusDraft();
+            return;
+        }
+        // Decide what the next open shows while the panel is hidden, so it
+        // never flashes the wrong view: a half-written message comes back,
+        // anything else (including a sent confirmation) resets to the menu.
+        const draft = fab.querySelector('textarea');
+        const done = fab.querySelector('[data-feedback-done]');
+        if (done && !done.hidden) {
+            done.hidden = true;
+            fab.querySelector('form').hidden = false;
+        }
+        show(draft && draft.value.trim() ? 'feedback' : 'menu');
+    });
+    document.addEventListener('click', function (event) {
+        if (fab.open && !fab.contains(event.target)) { fab.open = false; }
+    });
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && fab.open) {
+            fab.open = false;
+            fab.querySelector('summary').focus();
+        }
+    });
+})();
+</script>
+
+<script>
+// Mark the current page in the main navigation. The calendar lives at / and
+// at /YYYY-MM.
+(function () {
+    var path = window.location.pathname;
+    document.querySelectorAll('.site-nav a').forEach(function (link) {
+        var isCurrent = link.dataset.nav === 'calendar'
+            ? /^\/(\d{4}-\d{2})?$/.test(path)
+            : link.getAttribute('href') === path;
+        if (isCurrent) { link.setAttribute('aria-current', 'page'); }
+    });
+})();
+</script>
 
 <script>
 // Theme management
@@ -403,6 +304,19 @@ function applyTheme(themeName, weatherEnabled, timeBasedEnabled) {
                 fetchMelbourneWeather();
             }
         }
+
+        // "100!" theme: inline the tiled SVG (not an <img> or background-image)
+        // so the Google Fonts loaded in <head> render inside its <text>.
+        if (themeName === 'hundred') {
+            const hundredContainer = document.createElement('div');
+            hundredContainer.className = 'hundred-background';
+            themeElements.appendChild(hundredContainer);
+
+            fetch('/static/hundred.svg?v=1')
+                .then(response => response.text())
+                .then(svg => { hundredContainer.innerHTML = svg; })
+                .catch(error => console.error('Error loading 100! background:', error));
+        }
     }
 }
 
@@ -475,5 +389,45 @@ function fetchMelbourneWeather() {
 
 // Initialize theme when page loads
 document.addEventListener('DOMContentLoaded', initializeTheme);
+
+// 100 users celebration banner: shown until dismissed, with a confetti shower
+// each time it appears.
+(function () {
+    const DISMISS_KEY = 'officetracker-100-banner-dismissed';
+    const PALETTE = ['#D62828', '#E85D04', '#2A9D8F', '#118AB2', '#3A0CA3', '#7209B7', '#B5179E', '#1B9C4B'];
+
+    function launchConfetti(container) {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        for (let i = 0; i < 50; i++) {
+            const piece = document.createElement('span');
+            const size = 6 + Math.random() * 6;
+            piece.className = 'confetti-piece';
+            piece.style.left = (Math.random() * 100) + '%';
+            piece.style.width = size + 'px';
+            piece.style.height = (size * 0.55) + 'px';
+            piece.style.background = PALETTE[i % PALETTE.length];
+            piece.style.animationDelay = (Math.random() * 0.8) + 's';
+            piece.style.animationDuration = (1.8 + Math.random() * 1.6) + 's';
+            piece.style.setProperty('--drift', (Math.random() * 60 - 30) + 'px');
+            piece.style.setProperty('--rot', (Math.random() * 720 - 360) + 'deg');
+            piece.addEventListener('animationend', function () { piece.remove(); });
+            container.appendChild(piece);
+        }
+    }
+
+    const banner = document.getElementById('celebration');
+    if (!banner) return;
+    let dismissed = false;
+    try { dismissed = localStorage.getItem(DISMISS_KEY) === 'true'; } catch (e) {}
+    if (dismissed) return;
+    banner.hidden = false;
+    launchConfetti(banner);
+
+    banner.querySelector('.celebration-close').addEventListener('click', function () {
+        try { localStorage.setItem(DISMISS_KEY, 'true'); } catch (e) {}
+        banner.hidden = true;
+    });
+})();
 </script>
+</body>
 </html>

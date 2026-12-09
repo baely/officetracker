@@ -57,6 +57,7 @@ func (i *Service) GetSettings(req model.GetSettingsRequest) (model.GetSettingsRe
 	if err != nil {
 		return model.GetSettingsResponse{}, err
 	}
+	targetPrefs.TargetCadence = util.NormaliseTargetCadence(targetPrefs.TargetCadence)
 
 	return model.GetSettingsResponse{
 		LinkedAccounts:      linkedAccounts,
@@ -85,6 +86,15 @@ func (i *Service) UpdateCalendarPreferences(req model.UpdateCalendarPreferencesR
 
 func (i *Service) UpdateTargetPreferences(req model.UpdateTargetPreferencesRequest) (model.UpdateTargetPreferencesResponse, error) {
 	req.Data.TargetPercent = util.ClampTargetPercent(req.Data.TargetPercent)
+	if req.Data.TargetCadence == "" {
+		// Older clients only send the percentage: keep the current cadence.
+		current, err := i.db.GetTargetPreferences(req.Meta.UserID)
+		if err != nil {
+			return model.UpdateTargetPreferencesResponse{}, err
+		}
+		req.Data.TargetCadence = current.TargetCadence
+	}
+	req.Data.TargetCadence = util.NormaliseTargetCadence(req.Data.TargetCadence)
 	err := i.db.SaveTargetPreferences(req.Meta.UserID, req.Data)
 	return model.UpdateTargetPreferencesResponse{}, err
 }

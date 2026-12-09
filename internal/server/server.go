@@ -78,6 +78,12 @@ func NewServer(cfg config.AppConfigurer, db database.Databaser, redis *database.
 	// Yearly report and export page
 	r.Get("/report", s.handleReport)
 
+	// Help page: how the app works. Public.
+	r.Get("/help", s.handleHelp)
+
+	// Feedback form. Signed-out visitors get contact details instead.
+	r.Get("/feedback", s.handleFeedback)
+
 	// Public stats dashboard (unauthenticated, aggregate-only).
 	r.Get("/stats", s.handleStats)
 
@@ -241,6 +247,7 @@ func (s *Server) handleForm(w http.ResponseWriter, r *http.Request) {
 		YearlyNotes:        template.JS(yearlyNotesStr),
 		TrackingStartMonth: startMonth,
 		TargetPercent:      targetPrefs.TargetPercent,
+		TargetCadence:      util.NormaliseTargetCadence(targetPrefs.TargetCadence),
 	})
 }
 
@@ -288,11 +295,26 @@ func (s *Server) handleReport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	targetPrefs, err := s.db.GetTargetPreferences(userID)
+	if err != nil {
+		err = fmt.Errorf("failed to get target preferences: %w", err)
+		errorPage(w, r, err, internalErrorMsg, http.StatusInternalServerError)
+		return
+	}
+
 	rows, headline := buildReportSummary(yearlyData.Data, year, startMonth)
+	var weeklyHeadline string
+	if targetPrefs.TargetPercent > 0 && targetPrefs.TargetCadence == model.TargetCadenceWeekly {
+		onTarget, weeks := buildWeeklySummary(yearlyData.Data, year, startMonth, targetPrefs.TargetPercent, now)
+		if weeks > 0 {
+			weeklyHeadline = fmt.Sprintf("Met the %d%% weekly target in %d of %d completed weeks.", targetPrefs.TargetPercent, onTarget, weeks)
+		}
+	}
 	serveReport(w, r, reportPage{
-		Year:     year,
-		Rows:     rows,
-		Headline: headline,
+		Year:           year,
+		Rows:           rows,
+		Headline:       headline,
+		WeeklyHeadline: weeklyHeadline,
 	})
 }
 
@@ -427,6 +449,14 @@ func (s *Server) handlePrivacy(w http.ResponseWriter, r *http.Request) {
 	servePrivacy(w, r, privacyPage{})
 }
 
+func (s *Server) handleHelp(w http.ResponseWriter, r *http.Request) {
+	serveHelp(w, r, helpPage{})
+}
+
+func (s *Server) handleFeedback(w http.ResponseWriter, r *http.Request) {
+	serveFeedback(w, r, feedbackPage{})
+}
+
 func (s *Server) handleSuspended(w http.ResponseWriter, r *http.Request) {
 	serveSuspended(w, r, suspendedPage{})
 }
@@ -458,6 +488,11 @@ func staticHandler(r chi.Router) {
 		w.Header().Set("Cache-Control", "public, max-age=604800, immutable")
 		w.Write(embed.OfficeBuilding)
 	})
+	r.Get("/app.css", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/css")
+		w.Header().Set("Cache-Control", "public, max-age=604800, immutable")
+		w.Write(embed.AppCSS)
+	})
 	r.Get("/themes.css", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/css")
 		w.Header().Set("Cache-Control", "public, max-age=604800, immutable")
@@ -467,5 +502,10 @@ func staticHandler(r chi.Router) {
 		w.Header().Set("Content-Type", "image/svg+xml")
 		w.Header().Set("Cache-Control", "public, max-age=604800, immutable")
 		w.Write(embed.SkylineSVG)
+	})
+	r.Get("/hundred.svg", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "image/svg+xml")
+		w.Header().Set("Cache-Control", "public, max-age=604800, immutable")
+		w.Write(embed.HundredSVG)
 	})
 }

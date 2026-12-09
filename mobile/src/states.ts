@@ -67,16 +67,17 @@ export interface StateAppearance {
   scheduled: boolean;
 }
 
-// Exact web colours (base.html). Note: home=green, office=red, other=blue.
-const HOME = '#4CAF50'; // .present
-const OFFICE = '#F44336'; // .not-present
-const OTHER = '#2196F3'; // .other
-const HOME_PLANNED = '#C8E6C9'; // .scheduled-home
-const OFFICE_PLANNED = '#FFCDD2'; // .scheduled-office
-const OTHER_PLANNED = '#BBDEFB'; // .scheduled-other
+// Exact web colours (--state-* tokens in internal/embed/static/app.css).
+// Note: home=green, office=red, other=blue.
+const HOME = '#4CAF50'; // --state-home
+const OFFICE = '#F44336'; // --state-office
+const OTHER = '#2196F3'; // --state-other
+const HOME_PLANNED = '#C8E6C9'; // --state-home-soft
+const OFFICE_PLANNED = '#FFCDD2'; // --state-office-soft
+const OTHER_PLANNED = '#BBDEFB'; // --state-other-soft
 
-// The web renders dark day numbers on the coloured cells (no colour override).
-const DAY_TEXT = '#1f2937';
+// The web renders dark day numbers on the coloured cells (--state-ink).
+const DAY_TEXT = '#10181a';
 
 export function appearance(state: AttendanceState): StateAppearance {
   switch (state) {

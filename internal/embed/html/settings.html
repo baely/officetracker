@@ -2,237 +2,36 @@
 {{ define "title" }}Settings{{ end }}
 {{ define "content" }}
 
-<style>
-    .settings-toc {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px 18px;
-        margin: 0 0 4px;
-        font-size: 0.9rem;
-    }
-
-    .settings-toc a {
-        color: #6b7280;
-        text-decoration: none;
-    }
-
-    .settings-toc a:hover {
-        color: inherit;
-        text-decoration: underline;
-        text-underline-offset: 3px;
-    }
-
-    .settings-section {
-        border: 1px solid #e6e8eb;
-        border-radius: 10px;
-        padding: 20px 24px;
-        margin: 20px 0;
-        scroll-margin-top: 16px;
-    }
-
-    .settings-section h3 {
-        margin: 0 0 4px;
-        font-size: 1.05rem;
-    }
-
-    .settings-section .section-desc {
-        margin: 0 0 16px;
-        color: #6b7280;
-        font-size: 0.875rem;
-        line-height: 1.5;
-    }
-
-    .settings-section > *:last-child {
-        margin-bottom: 0;
-    }
-
-    /* Label + control rows */
-    .field-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-        padding: 12px 0;
-    }
-
-    .field-row + .field-row {
-        border-top: 1px solid #f0f1f3;
-    }
-
-    .field-row label {
-        margin: 0;
-        font-size: 0.95rem;
-    }
-
-    .field-row select {
-        padding: 8px 10px;
-        border-radius: 6px;
-        border: 1px solid #dee2e6;
-        background-color: #fff;
-        color: #495057;
-        font-size: 0.95rem;
-        min-width: 170px;
-    }
-
-    .field-row input[type="checkbox"] {
-        width: 18px;
-        height: 18px;
-        margin: 0;
-        cursor: pointer;
-    }
-
-    /* Connected accounts */
-    .account-list {
-        list-style: none;
-        margin: 16px 0 0;
-        padding: 0;
-    }
-
-    .account-list li {
-        padding: 8px 0;
-        font-size: 0.95rem;
-    }
-
-    .account-list li + li {
-        border-top: 1px solid #f0f1f3;
-    }
-
-    .account-list .empty {
-        color: #6b7280;
-    }
-
-    /* API tokens */
-    .token-form {
-        display: flex;
-        gap: 0.5rem;
-        margin-bottom: 1rem;
-    }
-    #token-name {
-        flex: 1;
-        padding: 0.5rem;
-        border: 1px solid #dee2e6;
-        border-radius: 4px;
-        background-color: #f8f9fa;
-        color: #495057;
-    }
-    #generate-token-btn, #copy-token-btn {
-        padding: 10px;
-        background: #24292e;
-        color: white;
-        border: none;
-        border-radius: 4px;
-        cursor: pointer;
-    }
-    #generate-token-btn:hover, #copy-token-btn:hover {
-        background: #1c2025;
-    }
-    #new-token-display {
-        margin-bottom: 1rem;
-        padding: 1rem;
-        background: #f8f9fa;
-        border: 1px solid #dee2e6;
-        border-radius: 4px;
-    }
-    .token-warning {
-        margin-bottom: 0.5rem;
-    }
-    .token-value-container {
-        display: flex;
-        gap: 0.5rem;
-    }
-    #new-token-value {
-        flex: 1;
-        padding: 0.5rem;
-        background: white;
-        border: 1px solid #dee2e6;
-        border-radius: 4px;
-        font-family: monospace;
-    }
-    .tokens-table {
-        width: 100%;
-        border-collapse: collapse;
-    }
-    .tokens-table th {
-        background: #f4f4f4;
-        padding: 8px;
-        text-align: left;
-        border: 1px solid #ddd;
-    }
-    .tokens-table td {
-        padding: 8px;
-        border: 1px solid #ddd;
-    }
-    .revoke-btn {
-        padding: 6px 12px;
-        background: #24292e;
-        color: white;
-        border: none;
-        border-radius: 4px;
-        cursor: pointer;
-    }
-    .revoke-btn:hover {
-        background: #1c2025;
-    }
-    .no-tokens {
-        padding: 1rem;
-        text-align: center;
-        color: #666;
-        background: #f8f9fa;
-        border-radius: 4px;
-    }
-    .error {
-        padding: 1rem;
-        background: #f8f9fa;
-        color: #495057;
-        border: 1px solid #dee2e6;
-        border-radius: 4px;
-    }
-
-    /* Schedule calendar tweaks */
-    .schedule-container {
-        margin: 0 0 16px;
-    }
-
-    .schedule-day .day-header {
-        margin-bottom: 0;
-    }
-
-    .legend {
-        justify-content: flex-start;
-        margin: 0;
-    }
-</style>
-
-<nav class="settings-toc">
+<nav class="toc" aria-label="Settings sections">
     {{if .Auth0AuthURL}}<a href="#accounts">Accounts</a>{{end}}
     <a href="#appearance">Appearance</a>
-    <a href="#tracking-year">Tracking year</a>
+    <a href="#tracking">Tracking</a>
     <a href="#schedule">Schedule</a>
     {{if not .IsStandalone}}<a href="#api-tokens">API tokens</a>{{end}}
 </nav>
 
 {{if .Auth0AuthURL}}
-<div class="settings-section" id="accounts">
-    <h3>Connected accounts</h3>
-    <p class="section-desc">
+<div class="card" id="accounts">
+    <h2 class="card-title">Connected accounts</h2>
+    <p class="card-desc">
         Link an additional social login to your account. Connection links expire after 10 minutes.
     </p>
-    <a href="{{.Auth0AuthURL}}" class="github-btn login-btn" id="assoc-uri">
+    <a href="{{.Auth0AuthURL}}" class="btn btn-primary" id="assoc-uri">
         Connect a social login
     </a>
-    <ul class="account-list">
+    <ul class="list-plain">
         {{range .LinkedAccounts}}
         <li><strong>{{.ProviderDisplay}}</strong>{{if .Nickname}}: {{.Nickname}}{{end}}</li>
         {{else}}
-        <li class="empty">No social accounts linked yet.</li>
+        <li class="muted">No social accounts linked yet.</li>
         {{end}}
     </ul>
 </div>
 {{end}}
 
-<div class="settings-section" id="appearance">
-    <h3>Appearance</h3>
-    <p class="section-desc">
+<div class="card" id="appearance">
+    <h2 class="card-title">Appearance</h2>
+    <p class="card-desc">
         Choose a visual theme for Officetracker.
     </p>
 
@@ -242,6 +41,7 @@
             <option value="default">Default</option>
             <option value="dark">Dark</option>
             <option value="city-skyline">City Skyline</option>
+            <option value="hundred">100!</option>
         </select>
     </div>
 
@@ -256,15 +56,35 @@
     </div>
 </div>
 
-<div class="settings-section" id="tracking-year">
-    <h3>Tracking year</h3>
-    <p class="section-desc">
-        Choose the month your tracking year starts on. The yearly summary and exported
-        reports are grouped into 12-month periods beginning on this month.
+<div class="card" id="tracking">
+    <h2 class="card-title">Tracking</h2>
+    <p class="card-desc">
+        Your attendance target is a percentage of your tracked work days, measured
+        each week (Monday to Sunday) or each month; leave it empty for no target.
+        The tracking year sets how the report and exports group their 12 months.
     </p>
 
     <div class="field-row">
-        <label for="year-start-month">Year starts in</label>
+        <label for="target-cadence">Target applies</label>
+        <select id="target-cadence">
+            <option value="weekly">Every week</option>
+            <option value="monthly">Every month</option>
+        </select>
+    </div>
+
+    <div class="field-row">
+        <div>
+            <label for="target-percent">Target</label>
+            <div class="field-hint" id="target-hint"></div>
+        </div>
+        <span class="input-affix">
+            <input type="number" id="target-percent" min="0" max="100" step="10" placeholder="none">
+            <span aria-hidden="true">%</span>
+        </span>
+    </div>
+
+    <div class="field-row">
+        <label for="year-start-month">Tracking year starts in</label>
         <select id="year-start-month">
             <option value="1">January</option>
             <option value="2">February</option>
@@ -282,98 +102,57 @@
     </div>
 </div>
 
-<div class="settings-section">
-    <h3>Attendance target</h3>
-    <p class="section-desc">
-        Set a monthly office attendance target as a percentage of your tracked work days.
-        The form page shows your progress towards it each month. Leave empty for no target.
-    </p>
-
-    <div class="field-row">
-        <label for="target-percent">Monthly target</label>
-        <span>
-            <input type="number" id="target-percent" min="0" max="100" step="10" placeholder="none"
-                   style="width: 70px; padding: 8px 10px; border-radius: 6px; border: 1px solid #dee2e6; font-size: 0.95rem;"> %
-        </span>
-    </div>
-</div>
-
-<div class="settings-section" id="schedule">
-    <h3>Weekly schedule</h3>
-    <p class="section-desc">
+<div class="card" id="schedule">
+    <h2 class="card-title">Weekly schedule</h2>
+    <p class="card-desc">
         Set the days you usually attend the office on a recurring cycle.
         Click a day to cycle its state forward, right-click to go back.
     </p>
 
-    <div id="schedule-calendar" class="schedule-container">
+    <div id="schedule-calendar" class="schedule">
         <table>
             <tr>
-                <td class="schedule-day" data-day="monday" data-state="0">
-                    <div class="day-header">Mon</div>
-                </td>
-                <td class="schedule-day" data-day="tuesday" data-state="0">
-                    <div class="day-header">Tue</div>
-                </td>
-                <td class="schedule-day" data-day="wednesday" data-state="0">
-                    <div class="day-header">Wed</div>
-                </td>
-                <td class="schedule-day" data-day="thursday" data-state="0">
-                    <div class="day-header">Thu</div>
-                </td>
-                <td class="schedule-day" data-day="friday" data-state="0">
-                    <div class="day-header">Fri</div>
-                </td>
-                <td class="schedule-day" data-day="saturday" data-state="0">
-                    <div class="day-header">Sat</div>
-                </td>
-                <td class="schedule-day" data-day="sunday" data-state="0">
-                    <div class="day-header">Sun</div>
-                </td>
+                <td class="day schedule-day" data-day="monday" data-state="0">Mon</td>
+                <td class="day schedule-day" data-day="tuesday" data-state="0">Tue</td>
+                <td class="day schedule-day" data-day="wednesday" data-state="0">Wed</td>
+                <td class="day schedule-day" data-day="thursday" data-state="0">Thu</td>
+                <td class="day schedule-day" data-day="friday" data-state="0">Fri</td>
+                <td class="day schedule-day" data-day="saturday" data-state="0">Sat</td>
+                <td class="day schedule-day" data-day="sunday" data-state="0">Sun</td>
             </tr>
         </table>
     </div>
 
     <div class="legend">
-        <div class="legend-item">
-            <div class="legend-color present"></div>
-            <span>Work from Home</span>
-        </div>
-        <div class="legend-item">
-            <div class="legend-color not-present"></div>
-            <span>In office</span>
-        </div>
-        <div class="legend-item">
-            <div class="legend-color other"></div>
-            <span>Other (Untracked)</span>
-        </div>
+        <span class="legend-item"><span class="swatch" data-state="1"></span> Work from Home</span>
+        <span class="legend-item"><span class="swatch" data-state="2"></span> In office</span>
+        <span class="legend-item"><span class="swatch" data-state="3"></span> Other (Untracked)</span>
     </div>
 </div>
 
 {{if not .IsStandalone}}
-<div class="settings-section" id="api-tokens">
-    <h3>API tokens</h3>
-    <p class="section-desc">
+<div class="card" id="api-tokens">
+    <h2 class="card-title">API tokens</h2>
+    <p class="card-desc">
         Create tokens for accessing the API from other applications.
         Each token provides full API access, so keep them secure.
     </p>
 
-    <div class="token-form">
+    <div class="input-group">
         <input type="text" id="token-name" placeholder="Token name (e.g. 'Mobile App', 'CI/CD')" maxlength="50">
-        <button id="generate-token-btn">Generate token</button>
+        <button class="btn btn-primary" id="generate-token-btn">Generate token</button>
     </div>
 
     <!-- Only shown when a new token is created -->
-    <div id="new-token-display" style="display: none;">
-        <div class="token-warning">
-            <strong>Important:</strong> Copy this token now. You won't be able to see it again!
-        </div>
-        <div class="token-value-container">
-            <input type="text" id="new-token-value" disabled readonly>
-            <button id="copy-token-btn">Copy</button>
+    <div class="notice notice-warning mt-4" id="new-token-display" style="display: none;">
+        <p><strong>Important:</strong> Copy this token now. You won't be able to see it again!</p>
+        <div class="input-group">
+            <input type="text" class="input-mono" id="new-token-value" disabled readonly>
+            <button class="btn" id="copy-token-btn">Copy</button>
         </div>
     </div>
 
-    <div id="tokens-list">
+    <div class="mt-4" id="tokens-list">
         <!-- Populated by JavaScript -->
     </div>
 </div>
@@ -402,8 +181,9 @@
         // Server-provided tracking-year start month (1-12)
         const serverTrackingStartMonth = {{.CalendarPreferences.TrackingYearStartMonth}} || 10;
 
-        // Server-provided attendance target percentage (0 = no target)
+        // Server-provided attendance target percentage (0 = no target) and cadence
         const serverTargetPercent = {{.TargetPreferences.TargetPercent}} || 0;
+        const serverTargetCadence = {{.TargetPreferences.TargetCadence}} === "weekly" ? "weekly" : "monthly";
 
         // State names mapping
         const stateNames = {
@@ -559,18 +339,35 @@
             });
         }
 
-        // Initialize attendance target input with server data
+        // Initialize attendance target (percentage + cadence) with server data
         function initializeTargetPercent() {
             const input = document.getElementById('target-percent');
+            const cadence = document.getElementById('target-cadence');
+            const hint = document.getElementById('target-hint');
             if (serverTargetPercent > 0) {
                 input.value = serverTargetPercent;
             }
+            cadence.value = serverTargetCadence;
 
-            input.addEventListener('change', function() {
-                let target = parseInt(this.value, 10);
+            // For a weekly target, spell the percentage out as days of a
+            // five-day week, which is how weekly mandates are usually stated.
+            function updateHint() {
+                const target = parseInt(input.value, 10);
+                if (cadence.value !== 'weekly' || isNaN(target) || target <= 0) {
+                    hint.textContent = '';
+                    return;
+                }
+                const days = Math.ceil(target / 100 * 5);
+                hint.textContent = days + ' of 5 days a week';
+            }
+            updateHint();
+
+            function save() {
+                let target = parseInt(input.value, 10);
                 if (isNaN(target) || target < 0) { target = 0; }
                 if (target > 100) { target = 100; }
-                this.value = target > 0 ? target : '';
+                input.value = target > 0 ? target : '';
+                updateHint();
 
                 fetch('/api/v1/settings/target', {
                     method: 'PUT',
@@ -579,7 +376,8 @@
                     },
                     body: JSON.stringify({
                         data: {
-                            target_percent: target
+                            target_percent: target,
+                            target_cadence: cadence.value
                         }
                     }),
                     credentials: "include"
@@ -587,7 +385,10 @@
                 .catch(error => {
                     console.error('Error saving attendance target:', error);
                 });
-            });
+            }
+
+            input.addEventListener('change', save);
+            cadence.addEventListener('change', save);
         }
 
         // Event listener for theme change

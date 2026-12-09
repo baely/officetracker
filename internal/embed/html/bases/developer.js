@@ -72,14 +72,14 @@ async function loadTokens() {
         renderTokens(data.tokens || []);
     } catch (error) {
         console.error("Error loading tokens:", error);
-        tokensList.innerHTML = '<p class="error">Failed to load tokens</p>';
+        tokensList.innerHTML = '<p class="notice">Failed to load tokens</p>';
     }
 }
 
 // Render tokens list
 function renderTokens(tokens) {
     if (tokens.length === 0) {
-        tokensList.innerHTML = '<p class="no-tokens">No active tokens. Create one above to get started.</p>';
+        tokensList.innerHTML = '<p class="notice notice-empty">No active tokens. Create one above to get started.</p>';
         return;
     }
 
@@ -87,8 +87,8 @@ function renderTokens(tokens) {
         <tr>
             <td>${escapeHtml(token.name)}</td>
             <td>${formatRelativeTime(token.created_at)}</td>
-            <td style="text-align: right;">
-                <button class="revoke-btn" data-token-id="${token.token_id}" data-token-name="${escapeHtml(token.name)}">
+            <td class="num">
+                <button class="btn btn-danger btn-sm revoke-btn" data-token-id="${token.token_id}" data-token-name="${escapeHtml(token.name)}">
                     Revoke
                 </button>
             </td>
@@ -96,18 +96,18 @@ function renderTokens(tokens) {
     `).join('');
 
     tokensList.innerHTML = `
-        <table class="tokens-table">
+        <div class="table-wrap"><table class="table">
             <thead>
                 <tr>
                     <th>Name</th>
                     <th>Created</th>
-                    <th style="text-align: right;">Actions</th>
+                    <th class="num">Actions</th>
                 </tr>
             </thead>
             <tbody>
                 ${tableRows}
             </tbody>
-        </table>
+        </table></div>
     `;
 
     // Add event listeners to revoke buttons

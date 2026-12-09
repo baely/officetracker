@@ -1,29 +1,22 @@
 {{ template "base.html" . }}
 {{ define "content" }}
-<div id="calendar-nav">
-    <button id="prev-month">Previous</button>
-    <span id="month-year"></span>
-    <button id="next-month">Next</button>
+<div class="toolbar">
+    <button class="btn" id="prev-month" aria-label="Previous month"><span aria-hidden="true">&lsaquo;</span><span class="btn-label">Previous</span></button>
+    <span class="toolbar-title" id="month-year"></span>
+    <button class="btn" id="next-month" aria-label="Next month"><span class="btn-label">Next</span><span aria-hidden="true">&rsaquo;</span></button>
 </div>
-<div id="calendar"></div>
-<div id="legend" class="legend">
-    <div class="legend-item">
-        <span class="legend-color present"></span> Work from Home
-    </div>
-    <div class="legend-item">
-        <span class="legend-color not-present"></span> In office
-    </div>
-    <div class="legend-item">
-        <span class="legend-color other"></span> Other (Untracked)
-    </div>
+<div id="calendar" class="calendar"></div>
+<div id="legend" class="legend legend-center">
+    <span class="legend-item"><span class="swatch" data-state="1"></span> Work from Home</span>
+    <span class="legend-item"><span class="swatch" data-state="2"></span> In office</span>
+    <span class="legend-item"><span class="swatch" data-state="3"></span> Other (Untracked)</span>
+    <span class="legend-item"><span class="swatch swatch-planned"></span> Scheduled</span>
 </div>
-<p id="target-progress"></p>
+<p id="target-progress" class="card card-sunken target"></p>
 <div>
-    <h2>Notes</h2>
-    <p>
-        <textarea name="notes" id="notes"></textarea>
-    </p>
+    <h2><label for="notes">Notes</label></h2>
+    <textarea name="notes" id="notes"></textarea>
 </div>
-<p class="moved-note">Summary stats have moved to <a href="/report">Report</a>.</p>
+<p class="muted text-sm text-center mt-4">Summary stats have moved to <a href="/report">Report</a>.</p>
 <script>{{ template "form.js" . }}</script>
 {{ end }}

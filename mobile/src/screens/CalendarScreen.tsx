@@ -12,7 +12,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { Api, isUnauthorized, MonthDays } from '../api';
+import { Api, isUnauthorized, MonthDays, TargetCadence } from '../api';
 import Calendar from '../components/Calendar';
 import Header from '../components/Header';
 import Legend from '../components/Legend';
@@ -56,8 +56,9 @@ export default function CalendarScreen({ conn, onUnauthorized }: Props) {
 
   const [view, setView] = useState<ViewMonth>(thisMonth());
   const [startMonth, setStartMonth] = useState(DEFAULT_TRACKING_YEAR_START_MONTH);
-  // Monthly attendance target (0 = none), fetched with the rest of settings.
+  // Attendance target (0 = none) and its cadence, fetched with the rest of settings.
   const [targetPercent, setTargetPercent] = useState(0);
+  const [targetCadence, setTargetCadence] = useState<TargetCadence>('monthly');
   const fy = trackingYear(view.year, view.month, startMonth);
 
   // Loaded tracking year, keyed month (1-12) -> day -> state.
@@ -130,6 +131,7 @@ export default function CalendarScreen({ conn, onUnauthorized }: Props) {
         if (!cancelled) {
           setStartMonth(s.trackingYearStartMonth);
           setTargetPercent(s.targetPercent);
+          setTargetCadence(s.targetCadence);
         }
         // Cache for the background geofence task, which can't fetch settings.
         cacheStartMonth(s.trackingYearStartMonth);
@@ -371,10 +373,12 @@ export default function CalendarScreen({ conn, onUnauthorized }: Props) {
             <View style={styles.section}>
               <Text style={styles.heading}>Target</Text>
               <TargetBox
-                days={days}
+                yearData={yearData}
                 targetPercent={targetPercent}
+                cadence={targetCadence}
                 year={view.year}
                 month={view.month}
+                startMonth={startMonth}
               />
             </View>
           )}

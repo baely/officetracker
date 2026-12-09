@@ -1,5 +1,6 @@
 {{ template "base.html" . }}
 {{ define "title" }}Error{{ end }}
 {{ define "content" }}
-{{ .ErrorMessage }}
+<p class="notice">{{ .ErrorMessage }}</p>
+<p><a class="btn" href="/">Back to Officetracker</a></p>
 {{ end }}

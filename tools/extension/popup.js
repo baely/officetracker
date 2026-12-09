@@ -2,12 +2,12 @@
 
 const API_BASE_URL = "https://officetracker.com.au";
 
-// State mapping (colors match webapp at internal/embed/static/themes.css)
+// State mapping. Colours live in landing.html, keyed by the class names here.
 const STATE_MAP = {
-    0: { name: "Untracked", display: "Not Set", class: "state-untracked", color: "#999" },
-    1: { name: "WorkFromHome", display: "Work From Home", class: "state-wfh", color: "#4CAF50" },
-    2: { name: "WorkFromOffice", display: "Work From Office", class: "state-wfo", color: "#F44336" },
-    3: { name: "Other", display: "Other", class: "state-other", color: "#2196F3" }
+    0: { name: "Untracked", display: "Not Set", class: "state-untracked" },
+    1: { name: "WorkFromHome", display: "Work From Home", class: "state-wfh" },
+    2: { name: "WorkFromOffice", display: "Work From Office", class: "state-wfo" },
+    3: { name: "Other", display: "Other", class: "state-other" }
 };
 
 // ============ Global Variables ============
@@ -190,14 +190,6 @@ function showNotLoggedInUI() {
             </p>
             <p class="help-text">After logging in, close and reopen this popup.</p>
         </div>
-        <style>
-            .not-logged-in { padding: 20px 0; text-align: center; }
-            .not-logged-in h2 { font-size: 24px; margin-bottom: 16px; }
-            .not-logged-in p { margin: 12px 0; line-height: 1.6; }
-            .btn-primary { display: inline-block; background-color: #4CAF50; color: white; padding: 12px 24px; border-radius: 4px; text-decoration: none; font-weight: 500; }
-            .btn-primary:hover { background-color: #45a049; }
-            .help-text { font-size: 14px; color: #666; }
-        </style>
     `;
 }
 
@@ -232,41 +224,13 @@ function createLoggedInHTML(currentState) {
                 <a href="https://officetracker.com.au" target="_blank" class="link-app">Open Web App</a>
             </div>
         </div>
-        <style>
-            .status-container { padding: 20px 0; }
-            .status-container h2 { margin-top: 0; font-size: 24px; margin-bottom: 8px; }
-            .status-container h3 { font-size: 18px; margin-bottom: 12px; margin-top: 20px; }
-            .date { color: #666; margin-bottom: 16px; font-size: 14px; }
-            .current-status { padding: 20px; border-radius: 8px; margin: 16px 0; text-align: center; }
-            .current-status .status-label { display: block; font-size: 12px; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; opacity: 0.8; }
-            .current-status .status-value { display: block; font-size: 22px; font-weight: bold; }
-            .state-untracked { background-color: #f5f5f5; color: #666; }
-            .state-wfh { background-color: ${STATE_MAP[1].color}; color: white; }
-            .state-wfo { background-color: ${STATE_MAP[2].color}; color: white; }
-            .state-other { background-color: ${STATE_MAP[3].color}; color: white; }
-            .actions { margin: 20px 0 16px 0; }
-            .button-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-            .status-button { padding: 12px; border: none; border-radius: 4px; font-size: 15px; cursor: pointer; transition: opacity 0.2s; font-weight: 500; }
-            .status-button:hover:not(:disabled) { opacity: 0.85; }
-            .status-button:disabled { opacity: 0.5; cursor: not-allowed; }
-            .btn-wfh { background-color: ${STATE_MAP[1].color}; color: white; }
-            .btn-wfo { background-color: ${STATE_MAP[2].color}; color: white; }
-            .btn-other { background-color: ${STATE_MAP[3].color}; color: white; }
-            .btn-untrack { background-color: #757575; color: white; }
-            .footer { margin-top: 20px; padding-top: 16px; border-top: 1px solid #eee; text-align: center; }
-            .link-app { color: #1976d2; text-decoration: none; font-size: 13px; }
-            .link-app:hover { text-decoration: underline; }
-            .error { color: #d32f2f; margin-top: 10px; padding: 10px; background-color: #ffebee; border-radius: 4px; font-size: 14px; }
-        </style>
     `;
 }
 
 async function showLoggedInUI() {
     console.log("[Officetracker] === Showing Logged-In UI ===");
     // Show loading state
-    contents.innerHTML = `<div style="padding: 20px; text-align: center;">
-        <p>Loading...</p>
-    </div>`;
+    contents.innerHTML = `<p class="message">Loading...</p>`;
 
     try {
         // Fetch current status
@@ -300,13 +264,7 @@ async function showLoggedInUI() {
             contents.innerHTML = `<div class="error-container">
                 <p>${message}</p>
                 <button id="retry" class="btn-primary">Retry</button>
-            </div>
-            <style>
-                .error-container { padding: 20px; text-align: center; }
-                .error-container p { color: #d32f2f; margin-bottom: 20px; }
-                .btn-primary { background-color: #4CAF50; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; width: 100%; }
-                .btn-primary:hover { background-color: #45a049; }
-            </style>`;
+            </div>`;
 
             document.getElementById("retry").addEventListener("click", showLoggedInUI);
         }
@@ -336,7 +294,7 @@ async function init() {
         console.log("[Officetracker] ========================================");
     } catch (error) {
         console.error("[Officetracker] Initialization error:", error);
-        contents.innerHTML = "<p style='padding: 20px; color: #d32f2f;'>Error loading extension. Please try again.</p>";
+        contents.innerHTML = `<p class="error">Error loading extension. Please try again.</p>`;
     }
 }
 

@@ -1,21 +1,20 @@
-/* Theme system for Officetracker */
+/* Themes for Officetracker.
 
-/* Base theme (default) has default styling in original CSS, no vars needed */
+   A theme is a body class (theme-dark, theme-city-skyline, theme-hundred) that
+   overrides the design tokens declared in app.css. Components are never
+   restyled here; the only non-token rules below belong to the skyline scene
+   and its weather, and to the 100! theme's background. */
 
 /* City Skyline Theme.
    The skyline SVG is inlined into .skyline-background, so the CSS variables
    below cascade into it. Time-of-day is just a body class (.time-*) swapping
    the palette; everything else is handled by the SVG itself. */
 .theme-city-skyline {
-    --primary-bg: #3a7bd5;
-    --secondary-bg: #00d2ff;
-    --content-bg: rgba(255, 255, 255, 0.95);
-    --text-color: #333;
-    --border-color: #dee2e6;
-    --highlight-color: #FFC107;
-    --present-color: #4CAF50;
-    --not-present-color: #F44336;
-    --other-color: #2196F3;
+    /* Light tokens, with see-through surfaces so the scene shows behind */
+    --color-bg: #3f87cf;
+    --color-surface: rgba(255, 255, 255, 0.94);
+    --color-surface-sunken: rgba(240, 246, 246, 0.9);
+    --color-brand-tint: rgba(221, 238, 238, 0.9);
 
     /* Daytime palette (default) */
     --sky-1: #3f87cf;
@@ -43,10 +42,6 @@
     --birds: 0.9;
     --beacon: 0;
     --city-glow: 0;
-
-    background: transparent;
-    position: relative;
-    overflow-x: hidden;
 }
 
 .theme-city-skyline.time-morning {
@@ -216,167 +211,69 @@
 
 /* Dark theme */
 .theme-dark {
-    --primary-bg: #202124;    /* page background */
-    --secondary-bg: #17181a;  /* navbar */
-    --content-bg: #2a2b2e;    /* content card */
-    --input-bg: #2f3033;      /* inputs, buttons, table headers */
-    --text-color: #e3e3e3;
-    --muted-text: #9aa0a6;    /* secondary/descriptive text */
-    --border-color: #3c4043;
-    --highlight-color: #FFC107;
-    --present-color: #4CAF50;
-    --not-present-color: #F44336;
-    --other-color: #2196F3;
+    color-scheme: dark;
+
+    --color-bg: #15191a;
+    --color-surface: #1e2425;
+    --color-surface-sunken: #262d2f;
+    --color-brand-tint: #1a2e2e;
+    --color-brand-tint-soft: #1f2c2c;
+    --color-border: #333d3f;
+    --color-border-strong: #4a5759;
+
+    --color-text: #e4eaea;
+    --color-text-muted: #9aa8aa;
+    --color-link: #6fd0c8;
+
+    --color-accent: #d9eeee;
+    --color-accent-hover: #ffffff;
+    --color-on-accent: #14201f;
+    --color-danger: #ff8078;
+    --color-focus: rgba(111, 208, 200, 0.55);
+
+    --color-warning-bg: #3a3110;
+    --color-warning-border: #6b5a1c;
+    --color-warning-text: #f5e3a1;
+    --color-inverse-bg: #e4eaea;
+    --color-inverse-text: #15191a;
+
+    --state-home-soft: rgba(76, 175, 80, 0.28);
+    --state-office-soft: rgba(244, 67, 54, 0.28);
+    --state-other-soft: rgba(33, 150, 243, 0.28);
+    --state-soft-ink: #e4eaea;
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.5);
 }
 
-/* No light theme as it's redundant with default */
-
-/* Apply CSS variables only to themed elements (dark and city-skyline) */
-body.theme-dark, 
-body.theme-city-skyline {
-    background-color: var(--primary-bg);
-    color: var(--text-color);
+/* "100!" party theme: a yellow header, the wordmark in Fontdiner Swanky, and
+   a page background of "100!" tiled in assorted display faces and colours.
+   The background SVG is inlined into .hundred-background by base.html so the
+   Google Fonts loaded in <head> render inside it. */
+.theme-hundred {
+    --color-bg: #fffceb;
+    --color-brand-tint: #ffd400;
+    --color-brand-tint-soft: #fff6c2;
+    --color-text-muted: #4d5a5e;
+    --font-wordmark: "Fontdiner Swanky", "Calistoga", Georgia, serif;
 }
 
-body.theme-dark main,
-body.theme-city-skyline main {
-    background-color: var(--content-bg);
+.hundred-background {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: -2;
+    overflow: hidden;
+    background-color: var(--color-bg);
 }
 
-body.theme-dark main > nav {
-    /* Base `main > nav` sets #dee with !important, so this must be !important too. */
-    background-color: var(--secondary-bg) !important;
-}
-
-body.theme-dark .weekday-header, 
-body.theme-dark .day,
-body.theme-city-skyline .weekday-header, 
-body.theme-city-skyline .day {
-    border-color: var(--border-color);
-    background-color: var(--content-bg);
-    color: var(--text-color);
-}
-
-body.theme-dark .weekday-header,
-body.theme-city-skyline .weekday-header {
-    color: var(--text-color);
-}
-
-/* These should apply to all themes since they're consistent */
-.present { background-color: #4CAF50; }
-.not-present { background-color: #F44336; }
-.other { background-color: #2196F3; }
-
-body.theme-dark .present,
-body.theme-city-skyline .present { 
-    background-color: var(--present-color); 
-}
-
-body.theme-dark .not-present,
-body.theme-city-skyline .not-present { 
-    background-color: var(--not-present-color); 
-}
-
-body.theme-dark .other,
-body.theme-city-skyline .other { 
-    background-color: var(--other-color); 
-}
-
-/* Scheduled state styles for themed versions */
-body.theme-dark .scheduled-home,
-body.theme-city-skyline .scheduled-home {
-    background-color: rgba(76, 175, 80, 0.4); /* Semi-transparent green */
-}
-
-body.theme-dark .scheduled-office,
-body.theme-city-skyline .scheduled-office {
-    background-color: rgba(244, 67, 54, 0.4); /* Semi-transparent red */
-}
-
-body.theme-dark .scheduled-other,
-body.theme-city-skyline .scheduled-other {
-    background-color: rgba(33, 150, 243, 0.4); /* Semi-transparent blue */
-}
-
-body.theme-dark .today,
-body.theme-city-skyline .today {
-    border-color: var(--highlight-color);
-}
-
-/* -------------------------------------------------------------------------
-   Dark theme — consistency fixes.
-   The app's base styles are light-first with many hardcoded colours the
-   original dark theme never covered (white inputs, tables, dividers, etc.).
-   These rules bring the rest of the UI in line with the dark palette. They are
-   all scoped to body.theme-dark, so the other themes are left untouched. */
-
-/* Secondary / descriptive text */
-body.theme-dark .section-desc,
-body.theme-dark .account-list .empty {
-    color: var(--muted-text);
-}
-
-/* Form controls: inputs, selects, textareas (excluding native checkboxes) */
-body.theme-dark input:not([type="checkbox"]):not([type="radio"]),
-body.theme-dark select,
-body.theme-dark textarea,
-body.theme-dark textarea#notes,
-body.theme-dark .field-row select {
-    background-color: var(--input-bg);
-    color: var(--text-color);
-    border-color: var(--border-color);
-}
-
-/* Default buttons (calendar nav, export). The dedicated .login-btn keeps its
-   own dark styling. */
-body.theme-dark button:not(.login-btn) {
-    background-color: var(--input-bg);
-    color: var(--text-color);
-    border: 1px solid var(--border-color);
-}
-body.theme-dark button:not(.login-btn):hover {
-    background-color: #3a3b3f;
-}
-
-/* Summary table */
-body.theme-dark .summary-container th,
-body.theme-dark .summary-container td {
-    border-color: var(--border-color);
-    color: var(--text-color);
-}
-body.theme-dark .summary-container th {
-    background-color: var(--input-bg);
-}
-
-/* Notification banner: keep the amber accent, but dark text for contrast */
-body.theme-dark section.notification {
-    color: #1a1a1a;
-}
-
-/* Footer (base uses inline styles, so !important is required to override) */
-body.theme-dark footer {
-    border-top-color: var(--border-color) !important;
-}
-body.theme-dark footer a {
-    color: var(--muted-text) !important;
-}
-
-/* Settings page: section cards, row dividers and the weekly-schedule grid */
-body.theme-dark .settings-section {
-    border-color: var(--border-color);
-}
-body.theme-dark .field-row + .field-row,
-body.theme-dark .account-list li + li {
-    border-top-color: var(--border-color);
-}
-body.theme-dark .schedule-day {
-    border-color: var(--border-color);
-}
-body.theme-dark .schedule-day[data-state="0"] {
-    background-color: var(--input-bg);
-}
-body.theme-dark .schedule-day:hover {
-    background-color: #3a3b3f;
+.hundred-background svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
 }
 
 /* Animations for weather effects */

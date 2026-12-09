@@ -558,13 +558,14 @@ func (p *postgres) SaveCalendarPreferences(userID int, prefs model.CalendarPrefe
 }
 
 func (p *postgres) GetTargetPreferences(userID int) (model.TargetPreferences, error) {
-	q := `SELECT target_percent FROM user_preferences WHERE user_id = $1;`
-	var prefs model.TargetPreferences
+	q := `SELECT target_percent, target_cadence FROM user_preferences WHERE user_id = $1;`
+	prefs := model.TargetPreferences{TargetCadence: model.TargetCadenceMonthly}
 
 	err := p.readOnlyTransaction(func(tx *sql.Tx) error {
 		row := tx.QueryRow(q, userID)
 		var target sql.NullInt64
-		err := row.Scan(&target)
+		var cadence sql.NullString
+		err := row.Scan(&target, &cadence)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
 		}
@@ -574,6 +575,7 @@ func (p *postgres) GetTargetPreferences(userID int) (model.TargetPreferences, er
 		if target.Valid {
 			prefs.TargetPercent = util.ClampTargetPercent(int(target.Int64))
 		}
+		prefs.TargetCadence = util.NormaliseTargetCadence(cadence.String)
 		return nil
 	})
 
@@ -582,13 +584,22 @@ func (p *postgres) GetTargetPreferences(userID int) (model.TargetPreferences, er
 
 func (p *postgres) SaveTargetPreferences(userID int, prefs model.TargetPreferences) error {
 	target := util.ClampTargetPercent(prefs.TargetPercent)
-	q := `INSERT INTO user_preferences (user_id, target_percent)
-		  VALUES ($1, $2)
+	cadence := util.NormaliseTargetCadence(prefs.TargetCadence)
+	q := `INSERT INTO user_preferences (user_id, target_percent, target_cadence)
+		  VALUES ($1, $2, $3)
 		  ON CONFLICT (user_id)
-		  DO UPDATE SET target_percent = $2;`
+		  DO UPDATE SET target_percent = $2, target_cadence = $3;`
 
 	return p.readWriteTransaction(func(tx *sql.Tx) error {
-		_, err := tx.Exec(q, userID, target)
+		_, err := tx.Exec(q, userID, target, cadence)
+		return err
+	})
+}
+
+func (p *postgres) SaveFeedback(userID int, feedback model.Feedback) error {
+	q := `INSERT INTO feedback (user_id, kind, message, page, contact) VALUES ($1, $2, $3, $4, $5);`
+	return p.readWriteTransaction(func(tx *sql.Tx) error {
+		_, err := tx.Exec(q, userID, feedback.Kind, feedback.Message, feedback.Page, feedback.Contact)
 		return err
 	})
 }

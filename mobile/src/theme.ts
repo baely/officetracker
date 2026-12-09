@@ -1,29 +1,28 @@
-// Design tokens mirroring the Officetracker web app so the two clients feel
-// like one product. Values are taken straight from the web stylesheet
-// (internal/embed/html/bases/base.html + static/themes.css): an off-white page,
-// a white content card, a pale-cyan nav bar, square-ish borders and a charcoal
-// brand accent.
+// Design tokens mirroring the Officetracker web design system so the two
+// clients feel like one product. Values are copied from the :root tokens in
+// internal/embed/static/app.css (the matching --token is noted beside each);
+// change them there first, then here.
 export const colors = {
   // Page + surfaces
-  bg: '#f7f8f8', // web body background
-  surface: '#ffffff', // white content card (web <main>)
-  navBg: '#ddeeee', // web nav bar (`#dee`)
-  border: '#dee2e6', // web border colour, used everywhere
-  borderStrong: '#adb5bd', // dashed "planned" outlines
-  cellBg: '#f8f9fa', // web weekday-header / day background
-  fieldBg: '#f8f9fa', // inputs + notes textarea
-  tableHeaderBg: '#f4f4f4', // web summary table header
+  bg: '#f3f6f6', // --color-bg
+  surface: '#ffffff', // --color-surface
+  navBg: '#ddeeee', // --color-brand-tint
+  border: '#dbe3e3', // --color-border
+  borderStrong: '#b9c6c6', // --color-border-strong (also dashed "planned" outlines)
+  cellBg: '#f5f8f8', // --color-surface-sunken
+  fieldBg: '#f5f8f8', // --color-surface-sunken
+  tableHeaderBg: '#f5f8f8', // --color-surface-sunken
 
   // Text
-  text: '#212529', // headings / primary text
-  textMuted: '#495057', // web secondary text colour
-  textFaint: '#6c757d', // faint labels, hints, footer
+  text: '#1d2528', // --color-text
+  textMuted: '#5a686c', // --color-text-muted
+  textFaint: '#6c757d', // mobile only: faint labels, hints, footer
 
   // Brand + status
-  accent: '#24292e', // brand charcoal (buttons / wordmark)
-  brandTint: '#eef8f6', // hero mint (login background)
-  danger: '#F44336', // web red (.not-present)
-  todayRing: '#FFC107', // web "today" amber border
+  accent: '#24292e', // --color-accent (buttons / wordmark)
+  brandTint: '#eef7f6', // --color-brand-tint-soft (login background)
+  danger: '#c9362c', // --color-danger (errors, destructive actions)
+  todayRing: '#f5b301', // --color-today
 };
 
 // "Officetracker" wordmark font (Google Calistoga), loaded at runtime in App.tsx.
@@ -39,7 +38,7 @@ export const spacing = {
   xl: 24,
 };
 
-// Softer corners than the web's 4px: still flat, but sized for touch UI.
+// --radius-sm / --radius-md / --radius-lg
 export const radius = {
   sm: 6,
   md: 10,
