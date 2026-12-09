@@ -163,6 +163,8 @@ a:hover { text-decoration-thickness: 2px; }
     text-decoration: none;
 }
 .wordmark img { height: 26px; width: 26px; }
+/* Calistoga's capitals sit high in the line box; nudge them down so the text reads as centred on the logo. */
+.wordmark-text { position: relative; top: 0.07em; }
 
 .site-nav { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .site-nav a {
@@ -214,7 +216,7 @@ a:hover { text-decoration-thickness: 2px; }
 }
 
 @media (max-width: 480px) {
-    .site-header { padding: var(--space-4); }
+    .site-header { padding: var(--space-5) var(--space-4); row-gap: var(--space-4); }
     .page { padding: var(--space-5) var(--space-4); }
     .site-footer { margin: 0 var(--space-4); }
 }

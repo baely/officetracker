@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Calistoga&display=swap" rel="stylesheet">
-    <link href="/static/app.css?v=6" rel="stylesheet">
+    <link href="/static/app.css?v=10" rel="stylesheet">
     <link href="/static/themes.css?v=5" rel="stylesheet">
 </head>
 <body>
@@ -26,7 +26,7 @@
 
 <main class="shell">
     <header class="site-header">
-        <a class="wordmark" href="/"><img src="/static/office-building.png" alt=""/>Officetracker</a>
+        <a class="wordmark" href="/"><img src="/static/office-building.png" alt=""/><span class="wordmark-text">Officetracker</span></a>
         <nav class="site-nav" aria-label="Main">
             {{if .IsLoggedIn}}
                 <a href="/" data-nav="calendar">Calendar</a>
