@@ -11,7 +11,7 @@
          wordmark and background), subset to just the glyphs used. -->
     <link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Anton&family=Bungee&family=Fontdiner+Swanky&family=Lobster&family=Monoton&family=Pacifico&family=Shrikhand&text=Officetracker100%21&display=swap" rel="stylesheet">
     <link href="/static/app.css?v=12" rel="stylesheet">
-    <link href="/static/themes.css?v=8" rel="stylesheet">
+    <link href="/static/themes.css?v=9" rel="stylesheet">
 </head>
 <body>
 <!-- Dynamic theme elements -->
@@ -259,13 +259,12 @@ function fetchThemePreferences() {
 
 let skylineTimeTimer = null;
 
-function applyTheme(themeName, weatherEnabled, timeBasedEnabled) {
-    // Christmas stands in for City Skyline: anyone with the skyline theme
-    // saved gets Christmas instead. Their saved preference is left alone.
-    if (themeName === 'city-skyline') {
-        themeName = 'christmas';
-    }
+// City Skyline is dressed up for Christmas: a fixed snowy night with the
+// decorations in skyline.svg switched on, so the time-of-day and weather
+// options are paused. Set to false to bring the usual skyline back.
+const SKYLINE_CHRISTMAS = true;
 
+function applyTheme(themeName, weatherEnabled, timeBasedEnabled) {
     // Remove existing theme classes
     document.body.className = '';
 
@@ -297,7 +296,9 @@ function applyTheme(themeName, weatherEnabled, timeBasedEnabled) {
                 .then(svg => { skylineContainer.innerHTML = svg; })
                 .catch(error => console.error('Error loading skyline:', error));
 
-            if (timeBasedEnabled) {
+            if (SKYLINE_CHRISTMAS) {
+                document.body.classList.add('skyline-christmas');
+            } else if (timeBasedEnabled) {
                 applySkylineTimeOfDay();
                 // Refresh each minute so the scene follows the clock
                 skylineTimeTimer = setInterval(applySkylineTimeOfDay, 60 * 1000);
@@ -305,7 +306,7 @@ function applyTheme(themeName, weatherEnabled, timeBasedEnabled) {
                 document.body.classList.add('time-day');
             }
 
-            if (weatherEnabled) {
+            if (weatherEnabled && !SKYLINE_CHRISTMAS) {
                 // Fetch weather data for Melbourne, Australia
                 fetchMelbourneWeather();
             }
@@ -322,19 +323,6 @@ function applyTheme(themeName, weatherEnabled, timeBasedEnabled) {
                 .then(response => response.text())
                 .then(svg => { hundredContainer.innerHTML = svg; })
                 .catch(error => console.error('Error loading 100! background:', error));
-        }
-
-        // Christmas theme: the skyline scene with its decorations switched on
-        // by the theme's CSS variables.
-        if (themeName === 'christmas') {
-            const christmasContainer = document.createElement('div');
-            christmasContainer.className = 'skyline-background';
-            themeElements.appendChild(christmasContainer);
-
-            fetch('/static/skyline.svg?v=3')
-                .then(response => response.text())
-                .then(svg => { christmasContainer.innerHTML = svg; })
-                .catch(error => console.error('Error loading skyline:', error));
         }
     }
 }

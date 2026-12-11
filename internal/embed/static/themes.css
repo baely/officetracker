@@ -1,10 +1,9 @@
 /* Themes for Officetracker.
 
-   A theme is a body class (theme-dark, theme-city-skyline, theme-hundred,
-   theme-christmas) that overrides the design tokens declared in app.css.
-   Components are never restyled here; the only non-token rules below belong
-   to the skyline scene and its weather (shared by the Christmas theme), and
-   to the 100! theme's background. */
+   A theme is a body class (theme-dark, theme-city-skyline, theme-hundred) that
+   overrides the design tokens declared in app.css. Components are never
+   restyled here; the only non-token rules below belong to the skyline scene
+   and its weather, and to the 100! theme's background. */
 
 /* City Skyline Theme.
    The skyline SVG is inlined into .skyline-background, so the CSS variables
@@ -277,10 +276,11 @@
     pointer-events: none;
 }
 
-/* Christmas theme: the skyline on a snowy night, with snow on the rooftops,
-   fairy lights and a star (the .xmas layers in skyline.svg, switched on by
-   --xmas), under a red header. */
-.theme-christmas {
+/* City Skyline dressed up for Christmas (the skyline-christmas body class,
+   added while SKYLINE_CHRISTMAS is on in base.html): a snowy night, with snow
+   on the rooftops, fairy lights and a star (the .xmas layers in skyline.svg,
+   switched on by --xmas), under a red header. */
+.theme-city-skyline.skyline-christmas {
     --color-bg: #04091a;
     --color-surface: rgba(255, 255, 255, 0.95);
     --color-surface-sunken: rgba(243, 247, 244, 0.92);
