@@ -51,21 +51,16 @@ function TargetBox({ yearData, targetPercent, cadence, year, month, startMonth }
             </Text>
           </>
         )}
-        {w.completedWeeks === 1 ? (
+        {w.completedWeeks > 0 ? (
           <Text style={styles.line}>
-            The one finished week this month{' '}
-            {w.weeksOnTarget === 1 ? 'met' : 'missed'} the target.
-          </Text>
-        ) : w.completedWeeks > 1 ? (
-          <Text style={styles.line}>
-            Target met in <Text style={styles.num}>{w.weeksOnTarget}</Text> of{' '}
-            <Text style={styles.num}>{w.completedWeeks}</Text> finished weeks
-            this month.
+            On target in <Text style={styles.num}>{w.weeksOnTarget}</Text> of{' '}
+            <Text style={styles.num}>{w.completedWeeks}</Text> completed{' '}
+            {w.completedWeeks === 1 ? 'week' : 'weeks'} this month.
           </Text>
         ) : (
           !w.thisWeek && (
             <Text style={styles.line}>
-              No finished weeks this month yet.
+              No completed weeks to measure in this month yet.
             </Text>
           )
         )}
