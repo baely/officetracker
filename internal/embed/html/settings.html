@@ -40,7 +40,6 @@
         <select id="theme-select">
             <option value="default">Default</option>
             <option value="dark">Dark</option>
-            <option value="city-skyline">City Skyline</option>
             <option value="hundred">100!</option>
             <option value="christmas">Christmas</option>
         </select>
@@ -195,7 +194,11 @@
         };
 
         // Load current theme preferences, prioritizing server values if available
-        const currentTheme = serverTheme || localStorage.getItem('officetracker-theme') || 'default';
+        let currentTheme = serverTheme || localStorage.getItem('officetracker-theme') || 'default';
+        // Christmas stands in for City Skyline (see applyTheme)
+        if (currentTheme === 'city-skyline') {
+            currentTheme = 'christmas';
+        }
         const weatherEnabled = (serverTheme !== "") ? serverWeatherEnabled : (localStorage.getItem('officetracker-weather-enabled') === 'true');
         const timeBasedEnabled = (serverTheme !== "") ? serverTimeBasedEnabled : (localStorage.getItem('officetracker-time-based-enabled') === 'true');
 

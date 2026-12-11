@@ -260,6 +260,12 @@ function fetchThemePreferences() {
 let skylineTimeTimer = null;
 
 function applyTheme(themeName, weatherEnabled, timeBasedEnabled) {
+    // Christmas stands in for City Skyline: anyone with the skyline theme
+    // saved gets Christmas instead. Their saved preference is left alone.
+    if (themeName === 'city-skyline') {
+        themeName = 'christmas';
+    }
+
     // Remove existing theme classes
     document.body.className = '';
 
