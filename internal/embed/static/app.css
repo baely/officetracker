@@ -161,9 +161,11 @@ a:hover { text-decoration-thickness: 2px; }
     row-gap: var(--space-2);
 }
 
+/* Header text follows the body text unless a theme sets --color-header-text
+   and --color-header-text-muted for a strongly coloured header. */
 .wordmark {
     align-items: center;
-    color: var(--color-text);
+    color: var(--color-header-text, var(--color-text));
     display: inline-flex;
     font-family: var(--font-wordmark);
     font-size: var(--text-xl);
@@ -178,13 +180,13 @@ a:hover { text-decoration-thickness: 2px; }
 .site-nav { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .site-nav a {
     border-radius: var(--radius-sm);
-    color: var(--color-text-muted);
+    color: var(--color-header-text-muted, var(--color-text-muted));
     font-size: var(--text-sm);
     font-weight: 500;
     padding: var(--space-2) var(--space-3);
     text-decoration: none;
 }
-.site-nav a:hover { color: var(--color-text); }
+.site-nav a:hover { color: var(--color-header-text, var(--color-text)); }
 .site-nav a[aria-current="page"] {
     background-color: var(--color-surface);
     color: var(--color-text);

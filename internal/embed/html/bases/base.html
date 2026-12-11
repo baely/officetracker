@@ -10,8 +10,8 @@
     <!-- Display faces for the 100 users celebration (banner emblem, 100! theme
          wordmark and background), subset to just the glyphs used. -->
     <link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Anton&family=Bungee&family=Fontdiner+Swanky&family=Lobster&family=Monoton&family=Pacifico&family=Shrikhand&text=Officetracker100%21&display=swap" rel="stylesheet">
-    <link href="/static/app.css?v=11" rel="stylesheet">
-    <link href="/static/themes.css?v=6" rel="stylesheet">
+    <link href="/static/app.css?v=12" rel="stylesheet">
+    <link href="/static/themes.css?v=10" rel="stylesheet">
 </head>
 <body>
 <!-- Dynamic theme elements -->
@@ -286,7 +286,7 @@ function applyTheme(themeName, weatherEnabled, timeBasedEnabled) {
             // Inline the SVG into the page so the time-of-day CSS variables
             // on <body> cascade into it (an <object> embed is a separate
             // document and can't see them).
-            fetch('/static/skyline.svg?v=2')
+            fetch('/static/skyline.svg?v=4')
                 .then(response => response.text())
                 .then(svg => { skylineContainer.innerHTML = svg; })
                 .catch(error => console.error('Error loading skyline:', error));
@@ -295,8 +295,6 @@ function applyTheme(themeName, weatherEnabled, timeBasedEnabled) {
                 applySkylineTimeOfDay();
                 // Refresh each minute so the scene follows the clock
                 skylineTimeTimer = setInterval(applySkylineTimeOfDay, 60 * 1000);
-            } else {
-                document.body.classList.add('time-day');
             }
 
             if (weatherEnabled) {

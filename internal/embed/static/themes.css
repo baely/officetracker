@@ -10,13 +10,49 @@
    below cascade into it. Time-of-day is just a body class (.time-*) swapping
    the palette; everything else is handled by the SVG itself. */
 .theme-city-skyline {
-    /* Light tokens, with see-through surfaces so the scene shows behind */
-    --color-bg: #3f87cf;
-    --color-surface: rgba(255, 255, 255, 0.94);
-    --color-surface-sunken: rgba(240, 246, 246, 0.9);
-    --color-brand-tint: rgba(221, 238, 238, 0.9);
+    /* Light tokens, with see-through surfaces so the scene shows behind,
+       under a red header */
+    --color-bg: #04091a;
+    --color-surface: rgba(255, 255, 255, 0.95);
+    --color-surface-sunken: rgba(243, 247, 244, 0.92);
+    --color-brand-tint: #b3261e;
+    --color-brand-tint-soft: #f6ecea;
+    --color-header-text: #ffffff;
+    --color-header-text-muted: rgba(255, 255, 255, 0.85);
+    --color-link: #b3261e;
+    --color-accent: #14532d;
+    --color-accent-hover: #1c6b3b;
+    --color-focus: rgba(179, 38, 30, 0.4);
 
-    /* Daytime palette (default) */
+    /* Snowy night palette (default) */
+    --sky-1: #04091a;
+    --sky-2: #0a1428;
+    --sky-3: #12203a;
+    --sky-4: #1d2e4a;
+    --bldg-far: #1d2c44;
+    --bldg-mid: #131f33;
+    --bldg-front: #090f1b;
+    --win-front: rgba(0, 0, 0, 0.35);
+    --win-glass: rgba(28, 42, 60, 0.6);
+    --lit: 1;
+    --lit-mid: 0.9;
+    --stars: 1;
+    --sun-op: 0;
+    --sun-glow: 0.45;
+    --sun-core: #fff6dc;
+    --sun-glow-color: #fff3c4;
+    --sun-x: 880px;
+    --sun-y: 150px;
+    --moon-op: 1;
+    --cloud: #243348;
+    --cloud-op: 0.45;
+    --bird: #33475c;
+    --birds: 0;
+    --beacon: 1;
+    --city-glow: 0.3;
+}
+
+.theme-city-skyline.time-day {
     --sky-1: #3f87cf;
     --sky-2: #74b3e3;
     --sky-3: #b2d9f0;
@@ -45,6 +81,8 @@
 }
 
 .theme-city-skyline.time-morning {
+    --sun-op: 1;
+    --moon-op: 0;
     --sky-1: #46639f;
     --sky-2: #8f7fb8;
     --sky-3: #eba27c;
@@ -71,6 +109,8 @@
 }
 
 .theme-city-skyline.time-evening {
+    --sun-op: 1;
+    --moon-op: 0;
     --sky-1: #2c2a5c;
     --sky-2: #5c4985;
     --sky-3: #c66e6e;
