@@ -405,8 +405,7 @@
     function toggleOptions(theme) {
         const weatherOption = document.getElementById('weather-option');
         const timeOption = document.getElementById('time-option');
-        // The skyline's options are paused while it is dressed up for Christmas
-        const display = (theme === 'city-skyline' && !SKYLINE_CHRISTMAS) ? 'flex' : 'none';
+        const display = (theme === 'city-skyline') ? 'flex' : 'none';
 
         weatherOption.style.display = display;
         timeOption.style.display = display;

@@ -259,11 +259,6 @@ function fetchThemePreferences() {
 
 let skylineTimeTimer = null;
 
-// City Skyline is dressed up for Christmas: a fixed snowy night with the
-// decorations in skyline.svg switched on, so the time-of-day and weather
-// options are paused. Set to false to bring the usual skyline back.
-const SKYLINE_CHRISTMAS = true;
-
 function applyTheme(themeName, weatherEnabled, timeBasedEnabled) {
     // Remove existing theme classes
     document.body.className = '';
@@ -296,17 +291,13 @@ function applyTheme(themeName, weatherEnabled, timeBasedEnabled) {
                 .then(svg => { skylineContainer.innerHTML = svg; })
                 .catch(error => console.error('Error loading skyline:', error));
 
-            if (SKYLINE_CHRISTMAS) {
-                document.body.classList.add('skyline-christmas');
-            } else if (timeBasedEnabled) {
+            if (timeBasedEnabled) {
                 applySkylineTimeOfDay();
                 // Refresh each minute so the scene follows the clock
                 skylineTimeTimer = setInterval(applySkylineTimeOfDay, 60 * 1000);
-            } else {
-                document.body.classList.add('time-day');
             }
 
-            if (weatherEnabled && !SKYLINE_CHRISTMAS) {
+            if (weatherEnabled) {
                 // Fetch weather data for Melbourne, Australia
                 fetchMelbourneWeather();
             }

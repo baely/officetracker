@@ -103,8 +103,7 @@
             .city-glow, .cloud-g, .sun-halo { transition: opacity 1.5s ease; }
             .sun-g { transition: opacity 1.5s ease, transform 2s ease; }
 
-            /* Christmas decorations: hidden unless the theme sets --xmas */
-            .xmas { display: var(--xmas, none); }
+            /* Snow, fairy lights and the star */
             .snow-cap { fill: #f4f8fc; }
             .snow-cap-m { fill: #aebfd6; }
             .star { fill: #ffd24d; }
@@ -243,9 +242,9 @@
 
     <ellipse cx="600" cy="580" rx="720" ry="170" fill="url(#cityGlow)" class="city-glow"/>
 
-    <!-- Christmas: snow on the rooftops. Drawn behind each building layer, so
+    <!-- Snow on the rooftops. Drawn behind each building layer, so
          only the strip above a roofline shows. -->
-    <g class="xmas">
+    <g>
         <rect x="-32" y="556" width="104" height="8" rx="4" class="snow-cap-m"/>
         <rect x="83" y="541" width="104" height="8" rx="4" class="snow-cap-m"/>
         <rect x="98" y="501" width="74" height="8" rx="4" class="snow-cap-m"/>
@@ -300,7 +299,7 @@
         <rect x="1110" y="550" width="84" height="220" fill="url(#litM)" class="lit-layer-m"/>
     </g>
 
-    <g class="xmas">
+    <g>
         <rect x="-32" y="596" width="134" height="8" rx="4" class="snow-cap"/>
         <rect x="113" y="556" width="104" height="8" rx="4" class="snow-cap"/>
         <rect x="125" y="511" width="80" height="8" rx="4" class="snow-cap"/>
@@ -450,9 +449,9 @@
         </g>
     </g>
 
-    <!-- Christmas: fairy lights along the rooflines, a star on the tallest
+    <!-- Fairy lights along the rooflines, a star on the tallest
          spire and falling snow. -->
-    <g class="xmas">
+    <g>
         <g class="bulbs bulbs-1"><circle cx="-24" cy="605" r="2.6"/><circle cx="20" cy="605" r="2.6"/><circle cx="64" cy="605" r="2.6"/><circle cx="132" cy="565" r="2.6"/><circle cx="176" cy="565" r="2.6"/><circle cx="236" cy="590" r="2.6"/><circle cx="280" cy="590" r="2.6"/><circle cx="324" cy="590" r="2.6"/><circle cx="393" cy="485" r="2.6"/><circle cx="437" cy="485" r="2.6"/><circle cx="499" cy="530" r="2.6"/><circle cx="543" cy="530" r="2.6"/><circle cx="603" cy="610" r="2.6"/><circle cx="647" cy="610" r="2.6"/><circle cx="708" cy="505" r="2.6"/><circle cx="770" cy="475" r="2.6"/><circle cx="833" cy="595" r="2.6"/><circle cx="877" cy="595" r="2.6"/><circle cx="937" cy="485" r="2.6"/><circle cx="981" cy="485" r="2.6"/><circle cx="1042" cy="580" r="2.6"/><circle cx="1086" cy="580" r="2.6"/><circle cx="1146" cy="585" r="2.6"/><circle cx="1190" cy="585" r="2.6"/><circle cx="1234" cy="585" r="2.6"/></g>
         <g class="bulbs bulbs-2"><circle cx="-13" cy="605" r="2.6"/><circle cx="31" cy="605" r="2.6"/><circle cx="75" cy="605" r="2.6"/><circle cx="143" cy="565" r="2.6"/><circle cx="187" cy="565" r="2.6"/><circle cx="247" cy="590" r="2.6"/><circle cx="291" cy="590" r="2.6"/><circle cx="335" cy="590" r="2.6"/><circle cx="404" cy="485" r="2.6"/><circle cx="466" cy="530" r="2.6"/><circle cx="510" cy="530" r="2.6"/><circle cx="554" cy="530" r="2.6"/><circle cx="614" cy="610" r="2.6"/><circle cx="658" cy="610" r="2.6"/><circle cx="719" cy="505" r="2.6"/><circle cx="781" cy="475" r="2.6"/><circle cx="844" cy="595" r="2.6"/><circle cx="888" cy="595" r="2.6"/><circle cx="948" cy="485" r="2.6"/><circle cx="992" cy="485" r="2.6"/><circle cx="1053" cy="580" r="2.6"/><circle cx="1097" cy="580" r="2.6"/><circle cx="1157" cy="585" r="2.6"/><circle cx="1201" cy="585" r="2.6"/></g>
         <g class="bulbs bulbs-3"><circle cx="-2" cy="605" r="2.6"/><circle cx="42" cy="605" r="2.6"/><circle cx="86" cy="605" r="2.6"/><circle cx="154" cy="565" r="2.6"/><circle cx="198" cy="565" r="2.6"/><circle cx="258" cy="590" r="2.6"/><circle cx="302" cy="590" r="2.6"/><circle cx="371" cy="485" r="2.6"/><circle cx="415" cy="485" r="2.6"/><circle cx="477" cy="530" r="2.6"/><circle cx="521" cy="530" r="2.6"/><circle cx="581" cy="610" r="2.6"/><circle cx="625" cy="610" r="2.6"/><circle cx="686" cy="505" r="2.6"/><circle cx="748" cy="475" r="2.6"/><circle cx="811" cy="595" r="2.6"/><circle cx="855" cy="595" r="2.6"/><circle cx="899" cy="595" r="2.6"/><circle cx="959" cy="485" r="2.6"/><circle cx="1003" cy="485" r="2.6"/><circle cx="1064" cy="580" r="2.6"/><circle cx="1108" cy="580" r="2.6"/><circle cx="1168" cy="585" r="2.6"/><circle cx="1212" cy="585" r="2.6"/></g>
