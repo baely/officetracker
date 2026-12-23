@@ -63,31 +63,31 @@ func (r *fileReporter) Generate(userID int, start, end time.Time) (Report, error
 	return report, nil
 }
 
-// holidayCalendar looks up the public holidays of the user's holiday region.
-type holidayCalendar struct {
-	region string
-	years  map[int]map[int]map[int]string
-}
-
-func (r *fileReporter) holidayCalendar(userID int) (*holidayCalendar, error) {
+// holidayCalendar loads the public holidays of the user's holiday region
+// that fall inside the report period.
+func (r *fileReporter) holidayCalendar(userID int, start, end time.Time) (holidays.Calendar, error) {
 	prefs, err := r.db.GetHolidayPreferences(userID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get holiday preferences: %w", err)
 	}
-	return &holidayCalendar{region: prefs.Region, years: make(map[int]map[int]map[int]string)}, nil
+	if !holidays.ValidRegion(prefs.Region) {
+		return nil, nil
+	}
+	list, err := r.db.GetPublicHolidays(prefs.Region, calendarDay(start), calendarDay(end))
+	if err != nil {
+		return nil, fmt.Errorf("failed to get public holidays: %w", err)
+	}
+	return holidays.NewCalendar(list), nil
 }
 
-// name returns the name of the public holiday on a day, or "" if there is none.
-func (h *holidayCalendar) name(day time.Time) string {
-	if h == nil {
-		return ""
-	}
-	months, ok := h.years[day.Year()]
-	if !ok {
-		months = holidays.ByMonth(h.region, day.Year())
-		h.years[day.Year()] = months
-	}
-	return months[int(day.Month())][day.Day()]
+// calendarDay drops the time of day and zone, keeping the calendar date.
+func calendarDay(t time.Time) time.Time {
+	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
+}
+
+// holidayName returns the name of the public holiday on a day, or "".
+func holidayName(cal holidays.Calendar, day time.Time) string {
+	return cal.Name(day.Year(), day.Month(), day.Day())
 }
 
 func getMonths(start, end time.Time) func(func(time.Time) bool) {

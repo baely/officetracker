@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/baely/officetracker/internal/holidays"
 	"github.com/baely/officetracker/pkg/model"
 )
 
@@ -47,6 +48,9 @@ type Databaser interface {
 	SaveTargetPreferences(userID int, prefs model.TargetPreferences) error
 	GetHolidayPreferences(userID int) (model.HolidayPreferences, error)
 	SaveHolidayPreferences(userID int, prefs model.HolidayPreferences) error
+	// GetPublicHolidays returns the public holidays of a region that fall
+	// between two dates (inclusive), in date order.
+	GetPublicHolidays(region string, from, to time.Time) ([]holidays.Holiday, error)
 
 	SaveSecret(userID int, secret string, name string) error
 	ListActiveTokens(userID int) ([]TokenMetadata, error)

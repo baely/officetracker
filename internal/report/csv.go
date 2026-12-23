@@ -26,7 +26,7 @@ func (r *fileReporter) GenerateCSV(userID int, start, end time.Time) ([]byte, er
 		return nil, fmt.Errorf("failed to get schedule preferences: %w", err)
 	}
 
-	holidayCal, err := r.holidayCalendar(userID)
+	holidayCal, err := r.holidayCalendar(userID, start, end)
 	if err != nil {
 		return nil, err
 	}
@@ -48,7 +48,7 @@ func (r *fileReporter) GenerateCSV(userID int, start, end time.Time) ([]byte, er
 		// scheduled if the weekly schedule covers it
 		stateString := getState(state)
 		if state == model.StateUntracked {
-			if holidayCal.name(day) != "" {
+			if holidayName(holidayCal, day) != "" {
 				stateString = "Holiday"
 			} else if isScheduledDay(day, schedulePrefs) {
 				stateString = "Scheduled"

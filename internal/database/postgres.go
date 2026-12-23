@@ -13,6 +13,7 @@ import (
 	_ "github.com/lib/pq"
 
 	"github.com/baely/officetracker/internal/config"
+	"github.com/baely/officetracker/internal/holidays"
 	"github.com/baely/officetracker/internal/util"
 	"github.com/baely/officetracker/pkg/model"
 )
@@ -626,6 +627,42 @@ func (p *postgres) SaveHolidayPreferences(userID int, prefs model.HolidayPrefere
 		_, err := tx.Exec(q, userID, prefs.Region)
 		return err
 	})
+}
+
+func (p *postgres) GetPublicHolidays(region string, from, to time.Time) ([]holidays.Holiday, error) {
+	q := `SELECT to_char("date", 'YYYY-MM-DD'), "name" FROM public_holidays
+		  WHERE "region" = $1 AND "date" >= $2::date AND "date" <= $3::date
+		  ORDER BY "date";`
+	var out []holidays.Holiday
+
+	err := p.readOnlyTransaction(func(tx *sql.Tx) error {
+		rows, err := tx.Query(q, region, from.Format(time.DateOnly), to.Format(time.DateOnly))
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		out, err = scanPublicHolidays(rows)
+		return err
+	})
+
+	return out, err
+}
+
+// scanPublicHolidays reads (date as YYYY-MM-DD, name) rows.
+func scanPublicHolidays(rows *sql.Rows) ([]holidays.Holiday, error) {
+	var out []holidays.Holiday
+	for rows.Next() {
+		var day, name string
+		if err := rows.Scan(&day, &name); err != nil {
+			return nil, err
+		}
+		date, err := time.Parse(time.DateOnly, day)
+		if err != nil {
+			return nil, fmt.Errorf("public holiday has a bad date %q: %w", day, err)
+		}
+		out = append(out, holidays.Holiday{Date: date, Name: name})
+	}
+	return out, rows.Err()
 }
 
 func (p *postgres) SaveFeedback(userID int, feedback model.Feedback) error {

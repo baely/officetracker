@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/baely/officetracker/internal/database/dbtest"
+	"github.com/baely/officetracker/internal/holidays"
 	"github.com/baely/officetracker/pkg/model"
 )
 
@@ -285,6 +286,10 @@ func TestGenerateCSVPublicHoliday(t *testing.T) {
 		Monday: model.StateWorkFromOffice, Tuesday: model.StateWorkFromOffice, Friday: model.StateWorkFromOffice,
 	})
 	db.SaveHolidayPreferences(1, model.HolidayPreferences{Region: "AU-VIC"})
+	db.PublicHolidays = map[string][]holidays.Holiday{"AU-VIC": {
+		{Date: time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC), Name: "New Year's Day"},
+		{Date: time.Date(2024, 1, 26, 0, 0, 0, 0, time.UTC), Name: "Australia Day"},
+	}}
 	// Worked from home on the Friday public holiday (Australia Day 2024).
 	db.SaveDay(1, 26, 1, 2024, model.DayState{State: model.StateWorkFromHome})
 	r := New(db)
@@ -312,7 +317,7 @@ func TestGenerateCSVPublicHoliday(t *testing.T) {
 // An untracked public holiday is not counted as an expected (scheduled) day.
 func TestCountScheduledDaysSkipsHolidays(t *testing.T) {
 	prefs := model.SchedulePreferences{Monday: model.StateWorkFromOffice}
-	cal := &holidayCalendar{region: "AU-VIC", years: make(map[int]map[int]map[int]string)}
+	cal := holidays.NewCalendar([]holidays.Holiday{{Date: date(2024, 1, 1), Name: "New Year's Day"}})
 	p := newPDF(Report{Months: map[Key]model.MonthState{}}, prefs, cal, "", date(2024, 1, 1), date(2024, 2, 1))
 
 	// January 2024 has five Mondays; the 1st is New Year's Day.

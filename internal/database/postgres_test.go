@@ -4,12 +4,14 @@ import (
 	"database/sql"
 	"os"
 	"path/filepath"
+	"reflect"
 	"sort"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/baely/officetracker/internal/config"
+	"github.com/baely/officetracker/internal/holidays"
 	"github.com/baely/officetracker/pkg/model"
 )
 
@@ -526,5 +528,62 @@ func TestPostgresStatsSnapshot(t *testing.T) {
 	}
 	if ts.IsZero() || time.Since(ts) > time.Hour {
 		t.Errorf("snapshot timestamp looks wrong: %v", ts)
+	}
+}
+
+// The public holiday table is filled by its migration, and re-applying the
+// migration (as every deploy does) neither duplicates rows nor undoes a
+// hand-edited name.
+func TestPostgresPublicHolidays(t *testing.T) {
+	db := pgTestDB(t)
+	day := func(y int, m time.Month, d int) time.Time { return time.Date(y, m, d, 0, 0, 0, 0, time.UTC) }
+
+	got, err := db.GetPublicHolidays("AU-VIC", day(2026, 12, 25), day(2027, 1, 1))
+	if err != nil {
+		t.Fatalf("GetPublicHolidays: %v", err)
+	}
+	want := []holidays.Holiday{
+		{Date: day(2026, 12, 25), Name: "Christmas Day"},
+		{Date: day(2026, 12, 26), Name: "Boxing Day"},
+		{Date: day(2026, 12, 28), Name: "Boxing Day (additional day)"},
+		{Date: day(2027, 1, 1), Name: "New Year's Day"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("AU-VIC = %v, want %v", got, want)
+	}
+	if got, _ := db.GetPublicHolidays("AU-NSW", day(2026, 11, 3), day(2026, 11, 3)); len(got) != 0 {
+		t.Errorf("AU-NSW on Melbourne Cup day = %v, want none", got)
+	}
+
+	raw, err := rawConn(pgCfg)
+	if err != nil {
+		t.Fatalf("rawConn: %v", err)
+	}
+	defer raw.Close()
+	count := func() (n int) {
+		if err := raw.QueryRow(`SELECT COUNT(*) FROM public_holidays;`).Scan(&n); err != nil {
+			t.Fatalf("count: %v", err)
+		}
+		return n
+	}
+	before := count()
+	const edit = `UPDATE public_holidays SET "name" = $1 WHERE "region" = 'AU-VIC' AND "date" = '2026-12-25';`
+	if _, err := raw.Exec(edit, "Edited by hand"); err != nil {
+		t.Fatalf("edit: %v", err)
+	}
+	defer raw.Exec(edit, "Christmas Day")
+	migration, err := os.ReadFile("postgres/migrations/015-public-holidays.sql")
+	if err != nil {
+		t.Fatalf("read migration: %v", err)
+	}
+	if _, err := raw.Exec(string(migration)); err != nil {
+		t.Fatalf("re-apply migration: %v", err)
+	}
+	if after := count(); before == 0 || after != before {
+		t.Errorf("rows before/after re-applying = %d/%d", before, after)
+	}
+	got, _ = db.GetPublicHolidays("AU-VIC", day(2026, 12, 25), day(2026, 12, 25))
+	if len(got) != 1 || got[0].Name != "Edited by hand" {
+		t.Errorf("hand-edited row after re-applying = %v", got)
 	}
 }

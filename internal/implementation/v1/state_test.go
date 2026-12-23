@@ -3,8 +3,10 @@ package v1
 import (
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/baely/officetracker/internal/database/dbtest"
+	"github.com/baely/officetracker/internal/holidays"
 	"github.com/baely/officetracker/pkg/model"
 )
 
@@ -207,6 +209,23 @@ func TestGetYearMergesHolidays(t *testing.T) {
 	db.SaveCalendarPreferences(1, model.CalendarPreferences{TrackingYearStartMonth: 10})
 	db.SaveSchedulePreferences(1, model.SchedulePreferences{Monday: model.StateWorkFromOffice, Tuesday: model.StateWorkFromOffice})
 	db.SaveHolidayPreferences(1, model.HolidayPreferences{Region: "AU-VIC"})
+	hol := func(year int, month time.Month, day int, name string) holidays.Holiday {
+		return holidays.Holiday{Date: time.Date(year, month, day, 0, 0, 0, 0, time.UTC), Name: name}
+	}
+	db.PublicHolidays = map[string][]holidays.Holiday{
+		"AU-VIC": {
+			hol(2024, time.January, 26, "Australia Day"), // before the tracking year
+			hol(2024, time.November, 5, "Melbourne Cup"),
+			hol(2024, time.December, 25, "Christmas Day"),
+			hol(2025, time.January, 27, "Australia Day"),
+			hol(2025, time.April, 19, "Easter Saturday"),
+			hol(2025, time.June, 9, "King's Birthday"),
+			hol(2025, time.September, 26, "Friday before the AFL Grand Final"),
+			hol(2025, time.November, 4, "Melbourne Cup"), // after the tracking year
+		},
+		// Another region's holidays never leak in.
+		"AU-NSW": {hol(2025, time.June, 10, "Somewhere else")},
+	}
 	// Worked in the office on Melbourne Cup day (Tue 5 Nov 2024).
 	db.SaveDay(1, 5, 11, 2024, model.DayState{State: model.StateWorkFromOffice})
 	// Explicitly untracked on Christmas Day.
@@ -231,7 +250,7 @@ func TestGetYearMergesHolidays(t *testing.T) {
 		{4, 19, model.StateScheduledOther, "Easter Saturday"},                   // weekend with no schedule
 		{6, 9, model.StateScheduledOther, "King's Birthday"},                    // second calendar year
 		{6, 10, model.StateScheduledWorkFromOffice, ""},                         // ordinary scheduled Tuesday
-		{1, 28, model.StateScheduledWorkFromOffice, ""},                         // 2025, not 2024's Australia Day
+		{11, 4, model.StateScheduledWorkFromOffice, ""},                         // 2024, not 2025's Melbourne Cup
 		{9, 26, model.StateScheduledOther, "Friday before the AFL Grand Final"}, // Sep 2025
 	}
 	for _, c := range checks {
@@ -258,11 +277,35 @@ func TestGetYearNoHolidayRegion(t *testing.T) {
 }
 
 func TestMergeHolidaysWithYearEmptyInput(t *testing.T) {
-	got := mergeHolidaysWithYear(model.YearState{}, "AU-NSW", 2026, 1)
+	newYear := holidays.Holiday{Date: time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC), Name: "New Year's Day"}
+	got := mergeHolidaysWithYear(model.YearState{}, []holidays.Holiday{newYear})
 	if day := got.Months[1].Days[1]; day.State != model.StateScheduledOther || day.Holiday != "New Year's Day" {
 		t.Errorf("1 Jan 2026 = %+v", day)
 	}
-	if got := mergeHolidaysWithYear(model.YearState{}, "nowhere", 2026, 1); got.Months != nil {
-		t.Errorf("unknown region should leave the year untouched, got %+v", got)
+	if got := mergeHolidaysWithYear(model.YearState{}, nil); got.Months != nil {
+		t.Errorf("no holidays should leave the year untouched, got %+v", got)
+	}
+}
+
+// A failure to read the holiday table fails the request rather than silently
+// dropping the holidays.
+func TestGetYearPublicHolidaysError(t *testing.T) {
+	db := dbtest.New()
+	db.SaveHolidayPreferences(1, model.HolidayPreferences{Region: "AU-VIC"})
+	db.Errs = map[string]error{"GetPublicHolidays": errInjected}
+	svc := &Service{db: db}
+
+	if _, err := svc.GetYear(model.GetYearRequest{Meta: model.GetYearRequestMeta{UserID: 1, Year: 2025}}); err == nil {
+		t.Fatal("GetYear should fail when public holidays cannot be read")
+	}
+}
+
+func TestTrackingYearBounds(t *testing.T) {
+	day := func(y int, m time.Month, d int) time.Time { return time.Date(y, m, d, 0, 0, 0, 0, time.UTC) }
+	if from, to := trackingYearBounds(2025, 10); !from.Equal(day(2024, 10, 1)) || !to.Equal(day(2025, 9, 30)) {
+		t.Errorf("October start = %s to %s", from, to)
+	}
+	if from, to := trackingYearBounds(2024, 1); !from.Equal(day(2024, 1, 1)) || !to.Equal(day(2024, 12, 31)) {
+		t.Errorf("January start = %s to %s", from, to)
 	}
 }

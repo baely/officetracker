@@ -9,6 +9,7 @@ import (
 
 	"github.com/jung-kurt/gofpdf"
 
+	"github.com/baely/officetracker/internal/holidays"
 	"github.com/baely/officetracker/pkg/model"
 )
 
@@ -25,7 +26,7 @@ type PDF struct {
 	report             Report
 	monthlySummaries   map[time.Time]MonthlySummary
 	schedulePreferences model.SchedulePreferences
-	holidays           *holidayCalendar
+	holidays           holidays.Calendar
 	name               string
 	start, end         time.Time
 }
@@ -43,7 +44,7 @@ func (r *fileReporter) GeneratePDF(userID int, name string, start, end time.Time
 		return nil, fmt.Errorf("failed to get schedule preferences: %w", err)
 	}
 
-	holidayCal, err := r.holidayCalendar(userID)
+	holidayCal, err := r.holidayCalendar(userID, start, end)
 	if err != nil {
 		return nil, err
 	}
@@ -64,7 +65,7 @@ func (r *fileReporter) GeneratePDF(userID int, name string, start, end time.Time
 	return buf.Bytes(), nil
 }
 
-func newPDF(report Report, schedulePrefs model.SchedulePreferences, holidayCal *holidayCalendar, name string, start, end time.Time) *PDF {
+func newPDF(report Report, schedulePrefs model.SchedulePreferences, holidayCal holidays.Calendar, name string, start, end time.Time) *PDF {
 	f := gofpdf.New("P", "mm", "A4", "")
 	f.SetMargins(15, 30, 15)
 	f.AliasNbPages("{pages}")
@@ -205,7 +206,7 @@ func (p *PDF) addMonthTable(month time.Time) {
 	for day := range getDays(month, month.AddDate(0, 1, 0)) {
 		status := p.report.Get(day.Month(), day.Year()).Days[day.Day()].State
 		statusStr := getStatusString(status)
-		if status == model.StateUntracked && p.holidays.name(day) != "" {
+		if status == model.StateUntracked && holidayName(p.holidays, day) != "" {
 			statusStr = "Public holiday"
 		}
 
@@ -272,7 +273,7 @@ func (p *PDF) countScheduledDays(year int, month time.Month) int {
 
 		// Check if this day is untracked and scheduled. An untracked public
 		// holiday is not an expected work day.
-		if isScheduled && p.holidays.name(date) == "" {
+		if isScheduled && holidayName(p.holidays, date) == "" {
 			dayState, exists := monthState.Days[day]
 			if !exists || dayState.State == model.StateUntracked {
 				scheduledCount++

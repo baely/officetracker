@@ -2,6 +2,7 @@ package database
 
 import (
 	"database/sql"
+	_ "embed"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -12,6 +13,7 @@ import (
 	_ "github.com/mattn/go-sqlite3"
 
 	"github.com/baely/officetracker/internal/config"
+	"github.com/baely/officetracker/internal/holidays"
 	"github.com/baely/officetracker/internal/util"
 	"github.com/baely/officetracker/pkg/model"
 )
@@ -19,6 +21,12 @@ import (
 const (
 	defaultFile = "officetracker.db"
 )
+
+// publicHolidaysSQL creates and fills the public_holidays table. Standalone
+// mode has no migrations, so the Postgres migration is run as is on startup.
+//
+//go:embed postgres/migrations/015-public-holidays.sql
+var publicHolidaysSQL string
 
 type sqliteClient struct {
 	cfg config.SQLite
@@ -588,6 +596,18 @@ func (s *sqliteClient) SaveHolidayPreferences(_ int, prefs model.HolidayPreferen
 	return err
 }
 
+func (s *sqliteClient) GetPublicHolidays(region string, from, to time.Time) ([]holidays.Holiday, error) {
+	q := `SELECT strftime('%Y-%m-%d', "date"), "name" FROM public_holidays
+		  WHERE "region" = ? AND "date" >= ? AND "date" <= ?
+		  ORDER BY "date";`
+	rows, err := s.db.Query(q, region, from.Format(time.DateOnly), to.Format(time.DateOnly))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	return scanPublicHolidays(rows)
+}
+
 func (s *sqliteClient) IsUserSuspended(_ int) (bool, error) {
 	// Standalone mode doesn't support suspension
 	return false, nil
@@ -659,6 +679,9 @@ CREATE TABLE IF NOT EXISTS user_preferences (
 
 	if _, err = db.Exec(sqlCreate); err != nil {
 		return err
+	}
+	if _, err = db.Exec(publicHolidaysSQL); err != nil {
+		return fmt.Errorf("failed to load public holidays: %w", err)
 	}
 	s.db = db
 
