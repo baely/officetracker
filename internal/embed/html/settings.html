@@ -61,6 +61,7 @@
     <p class="card-desc">
         Your attendance target is a percentage of your tracked work days, measured
         each week (Monday to Sunday) or each month; leave it empty for no target.
+        Choosing a state or territory for public holidays fills them in for you.
         The tracking year sets how the report and exports group their 12 months.
     </p>
 
@@ -81,6 +82,19 @@
             <input type="number" id="target-percent" min="0" max="100" step="10" placeholder="none">
             <span aria-hidden="true">%</span>
         </span>
+    </div>
+
+    <div class="field-row">
+        <div>
+            <label for="holiday-region">Public holidays</label>
+            <div class="field-hint">Marks your state's public holidays as Other on days you haven't recorded.</div>
+        </div>
+        <select id="holiday-region">
+            <option value="">None</option>
+            {{range .HolidayRegions}}
+            <option value="{{.Code}}"{{if eq .Code $.HolidayPreferences.Region}} selected{{end}}>{{.Name}}</option>
+            {{end}}
+        </select>
     </div>
 
     <div class="field-row">
@@ -214,6 +228,25 @@
 
         // Initialize attendance target
         initializeTargetPercent();
+
+        // Save the public holiday region when it changes
+        document.getElementById('holiday-region').addEventListener('change', function() {
+            fetch('/api/v1/settings/holidays', {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    data: {
+                        region: this.value
+                    }
+                }),
+                credentials: "include"
+            })
+            .catch(error => {
+                console.error('Error saving public holiday settings:', error);
+            });
+        });
 
         // Save settings function
         function saveSettings() {

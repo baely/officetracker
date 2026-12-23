@@ -38,8 +38,29 @@ components:
       properties:
         state:
           $ref: '#/components/schemas/State'
+        holiday:
+          type: string
+          description: >-
+            Name of the public holiday on this day in the user's holiday region.
+            Only returned by GET /state/{year}; ignored when saving.
+          example: "Melbourne Cup"
       required:
         - state
+
+    HolidayPreferences:
+      type: object
+      properties:
+        region:
+          type: string
+          description: >-
+            ISO 3166-2 code of the state or territory whose public holidays are
+            prefilled on the calendar. Empty for no prefill. A public holiday
+            with nothing recorded on it is returned by GET /state/{year} as
+            scheduled "other", in place of the weekly schedule.
+          enum: ["", AU-ACT, AU-NSW, AU-NT, AU-QLD, AU-SA, AU-TAS, AU-VIC, AU-WA]
+          example: AU-VIC
+      required:
+        - region
 
     MonthState:
       type: object
@@ -565,6 +586,20 @@ paths:
                     description: List of connected GitHub accounts
                   theme_preferences:
                     $ref: '#/components/schemas/ThemePreferences'
+                  holiday_preferences:
+                    $ref: '#/components/schemas/HolidayPreferences'
+                  holiday_regions:
+                    type: array
+                    description: Regions that holiday_preferences.region accepts
+                    items:
+                      type: object
+                      properties:
+                        code:
+                          type: string
+                          example: AU-VIC
+                        name:
+                          type: string
+                          example: Victoria
                 required:
                   - github_accounts
                   - theme_preferences
@@ -607,6 +642,49 @@ paths:
                 type: object
         '400':
           description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized - SSO authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /settings/holidays:
+    put:
+      summary: Update public holiday preferences
+      description: Choose the region whose public holidays are prefilled on the calendar
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                data:
+                  $ref: '#/components/schemas/HolidayPreferences'
+              required:
+                - data
+      responses:
+        '200':
+          description: Holiday preferences updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Bad request - unknown region
           content:
             application/json:
               schema:

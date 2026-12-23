@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/baely/officetracker/internal/database"
+	"github.com/baely/officetracker/internal/holidays"
 	"github.com/baely/officetracker/internal/util"
 	"github.com/baely/officetracker/pkg/model"
 )
@@ -40,6 +41,10 @@ type Fake struct {
 	sched  model.SchedulePreferences
 	cal    model.CalendarPreferences
 	target model.TargetPreferences
+	hols   model.HolidayPreferences
+
+	// PublicHolidays is what GetPublicHolidays draws from, by region code.
+	PublicHolidays map[string][]holidays.Holiday
 
 	// LinkedAccounts is returned verbatim by GetUserLinkedAccounts.
 	LinkedAccounts []model.LinkedAccount
@@ -341,6 +346,34 @@ func (f *Fake) SaveTargetPreferences(_ int, prefs model.TargetPreferences) error
 	}
 	f.target = prefs
 	return nil
+}
+
+func (f *Fake) GetHolidayPreferences(_ int) (model.HolidayPreferences, error) {
+	if err := f.fail("GetHolidayPreferences"); err != nil {
+		return model.HolidayPreferences{}, err
+	}
+	return f.hols, nil
+}
+
+func (f *Fake) SaveHolidayPreferences(_ int, prefs model.HolidayPreferences) error {
+	if err := f.fail("SaveHolidayPreferences"); err != nil {
+		return err
+	}
+	f.hols = prefs
+	return nil
+}
+
+func (f *Fake) GetPublicHolidays(region string, from, to time.Time) ([]holidays.Holiday, error) {
+	if err := f.fail("GetPublicHolidays"); err != nil {
+		return nil, err
+	}
+	var out []holidays.Holiday
+	for _, h := range f.PublicHolidays[region] {
+		if !h.Date.Before(from) && !h.Date.After(to) {
+			out = append(out, h)
+		}
+	}
+	return out, nil
 }
 
 func (f *Fake) SaveFeedback(_ int, feedback model.Feedback) error {
