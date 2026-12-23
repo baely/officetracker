@@ -381,10 +381,9 @@ function generateCalendar(month, year, currState, currHolidays, callback) {
                 }
                 td.dataset.state = cellState; // Initial state; styled via data-state
 
-                // Public holidays in the user's holiday region get a marker
+                // Public holidays in the user's holiday region are named
                 let holiday = (currHolidays[month+1] || {})[currentDate.getDate()];
                 if (holiday) {
-                    td.classList.add('holiday');
                     td.setAttribute('aria-label', currentDate.getDate() + ", " + holiday);
                 }
 

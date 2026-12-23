@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { MonthDays, MonthHolidays } from '../api';
+import { MonthDays } from '../api';
 import { monthGrid, WEEKDAYS } from '../dates';
 import { AttendanceState } from '../states';
 import { colors, spacing } from '../theme';
@@ -10,14 +10,12 @@ interface Props {
   year: number;
   month: number; // 1-12
   days: MonthDays;
-  // Public holidays in this month, by day.
-  holidays?: MonthHolidays;
   onCycle: (day: number, direction: 1 | -1) => void;
   // Display-only: render days without responding to taps (read-only server).
   readOnly?: boolean;
 }
 
-function Calendar({ year, month, days, holidays, onCycle, readOnly }: Props) {
+function Calendar({ year, month, days, onCycle, readOnly }: Props) {
   const weeks = monthGrid(year, month);
 
   return (
@@ -36,7 +34,6 @@ function Calendar({ year, month, days, holidays, onCycle, readOnly }: Props) {
               key={ci}
               day={cell.day}
               isToday={cell.isToday}
-              holiday={cell.day != null && !!holidays?.[cell.day]}
               state={
                 cell.day != null
                   ? days[cell.day] ?? AttendanceState.Untracked

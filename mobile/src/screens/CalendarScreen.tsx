@@ -349,7 +349,6 @@ export default function CalendarScreen({ conn, onUnauthorized }: Props) {
               year={view.year}
               month={view.month}
               days={days}
-              holidays={monthHolidays}
               onCycle={onCycle}
               readOnly={readOnly}
             />

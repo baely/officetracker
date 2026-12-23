@@ -14,7 +14,7 @@ stats, and keep per-month notes.
 - 🗓️ "Planned" days projected from your weekly schedule render with a dashed
   outline (driven by the server's schedule preferences).
 - 🎉 Public holidays for your state or territory are prefilled as Other and
-  marked with a dot (pick the region in Settings).
+  listed under the calendar (pick the region in Settings).
 - 📊 Live month + year compliance summary (office days / work days, percentage).
 - 📝 Per-month notes.
 - 🔐 Native **Auth0** login via [`react-native-auth0`](https://github.com/auth0/react-native-auth0)
