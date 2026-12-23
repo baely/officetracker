@@ -339,6 +339,22 @@ func TestPostgresPreferences(t *testing.T) {
 	if target.TargetPercent != 0 {
 		t.Errorf("cleared target = %d, want 0", target.TargetPercent)
 	}
+
+	// Holiday region: none before any save, then round-trips and clears.
+	hols, err := db.GetHolidayPreferences(uid)
+	if err != nil || hols.Region != "" {
+		t.Errorf("default holiday region = %+v, err %v, want empty", hols, err)
+	}
+	db.SaveHolidayPreferences(uid, model.HolidayPreferences{Region: "AU-VIC"})
+	hols, _ = db.GetHolidayPreferences(uid)
+	if hols.Region != "AU-VIC" {
+		t.Errorf("holiday region round-trip = %q, want AU-VIC", hols.Region)
+	}
+	db.SaveHolidayPreferences(uid, model.HolidayPreferences{})
+	hols, _ = db.GetHolidayPreferences(uid)
+	if hols.Region != "" {
+		t.Errorf("cleared holiday region = %q, want empty", hols.Region)
+	}
 }
 
 // Secrets/tokens: save, list active, look up by value, revoke.

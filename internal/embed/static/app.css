@@ -564,6 +564,20 @@ input[type="checkbox"] { accent-color: var(--color-accent); cursor: pointer; hei
     position: relative;
 }
 
+/* Public holiday marker: a dot in the corner of the day cell */
+.day.holiday { position: relative; }
+.day.holiday::after {
+    background-color: currentColor;
+    border-radius: 50%;
+    content: "";
+    height: 5px;
+    opacity: 0.65;
+    position: absolute;
+    right: 5px;
+    top: 5px;
+    width: 5px;
+}
+
 .legend {
     color: var(--color-text-muted);
     display: flex;

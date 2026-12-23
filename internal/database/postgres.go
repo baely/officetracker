@@ -596,6 +596,38 @@ func (p *postgres) SaveTargetPreferences(userID int, prefs model.TargetPreferenc
 	})
 }
 
+func (p *postgres) GetHolidayPreferences(userID int) (model.HolidayPreferences, error) {
+	q := `SELECT holiday_region FROM user_preferences WHERE user_id = $1;`
+	var prefs model.HolidayPreferences
+
+	err := p.readOnlyTransaction(func(tx *sql.Tx) error {
+		var region sql.NullString
+		err := tx.QueryRow(q, userID).Scan(&region)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		prefs.Region = region.String
+		return nil
+	})
+
+	return prefs, err
+}
+
+func (p *postgres) SaveHolidayPreferences(userID int, prefs model.HolidayPreferences) error {
+	q := `INSERT INTO user_preferences (user_id, holiday_region)
+		  VALUES ($1, $2)
+		  ON CONFLICT (user_id)
+		  DO UPDATE SET holiday_region = $2;`
+
+	return p.readWriteTransaction(func(tx *sql.Tx) error {
+		_, err := tx.Exec(q, userID, prefs.Region)
+		return err
+	})
+}
+
 func (p *postgres) SaveFeedback(userID int, feedback model.Feedback) error {
 	q := `INSERT INTO feedback (user_id, kind, message, page, contact) VALUES ($1, $2, $3, $4, $5);`
 	return p.readWriteTransaction(func(tx *sql.Tx) error {

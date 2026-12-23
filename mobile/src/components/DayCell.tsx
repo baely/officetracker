@@ -7,13 +7,15 @@ interface Props {
   day: number | null;
   state: AttendanceState;
   isToday: boolean;
+  // A public holiday in the user's holiday region: marked with a dot.
+  holiday?: boolean;
   onPress: () => void;
   onLongPress: () => void;
   // Display-only: render the day without responding to taps (read-only server).
   disabled?: boolean;
 }
 
-function DayCell({ day, state, isToday, onPress, onLongPress, disabled }: Props) {
+function DayCell({ day, state, isToday, holiday, onPress, onLongPress, disabled }: Props) {
   if (day === null) {
     return <View style={styles.cell} />;
   }
@@ -41,6 +43,7 @@ function DayCell({ day, state, isToday, onPress, onLongPress, disabled }: Props)
         >
           {day}
         </Text>
+        {holiday && <View style={[styles.holidayDot, { backgroundColor: look.fg }]} />}
       </Pressable>
     </View>
   );
@@ -71,6 +74,15 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.6,
+  },
+  holidayDot: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+    opacity: 0.65,
   },
   dayNum: {
     fontSize: 15,

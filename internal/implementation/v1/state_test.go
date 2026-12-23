@@ -199,3 +199,70 @@ func TestNotesRoundTrip(t *testing.T) {
 		t.Errorf("GetNotes[6] = %q, want eofy", all.Data[6].Note)
 	}
 }
+
+// With a holiday region set, GetYear names every public holiday and shows the
+// ones with nothing recorded as scheduled "other", ahead of the weekly schedule.
+func TestGetYearMergesHolidays(t *testing.T) {
+	db := dbtest.New()
+	db.SaveCalendarPreferences(1, model.CalendarPreferences{TrackingYearStartMonth: 10})
+	db.SaveSchedulePreferences(1, model.SchedulePreferences{Monday: model.StateWorkFromOffice, Tuesday: model.StateWorkFromOffice})
+	db.SaveHolidayPreferences(1, model.HolidayPreferences{Region: "AU-VIC"})
+	// Worked in the office on Melbourne Cup day (Tue 5 Nov 2024).
+	db.SaveDay(1, 5, 11, 2024, model.DayState{State: model.StateWorkFromOffice})
+	// Explicitly untracked on Christmas Day.
+	db.SaveDay(1, 25, 12, 2024, model.DayState{State: model.StateUntracked})
+	svc := &Service{db: db}
+
+	// Tracking year 2025 with an October start runs Oct 2024 - Sep 2025.
+	resp, err := svc.GetYear(model.GetYearRequest{Meta: model.GetYearRequestMeta{UserID: 1, Year: 2025}})
+	if err != nil {
+		t.Fatalf("GetYear: %v", err)
+	}
+	months := resp.Data.Months
+
+	checks := []struct {
+		month, day int
+		state      model.State
+		holiday    string
+	}{
+		{11, 5, model.StateWorkFromOffice, "Melbourne Cup"},                     // recorded: kept, but named
+		{12, 25, model.StateScheduledOther, "Christmas Day"},                    // untracked Wednesday
+		{1, 27, model.StateScheduledOther, "Australia Day"},                     // 2025: replaces scheduled Monday
+		{4, 19, model.StateScheduledOther, "Easter Saturday"},                   // weekend with no schedule
+		{6, 9, model.StateScheduledOther, "King's Birthday"},                    // second calendar year
+		{6, 10, model.StateScheduledWorkFromOffice, ""},                         // ordinary scheduled Tuesday
+		{1, 28, model.StateScheduledWorkFromOffice, ""},                         // 2025, not 2024's Australia Day
+		{9, 26, model.StateScheduledOther, "Friday before the AFL Grand Final"}, // Sep 2025
+	}
+	for _, c := range checks {
+		got := months[c.month].Days[c.day]
+		if got.State != c.state || got.Holiday != c.holiday {
+			t.Errorf("%d/%d = {state %d, holiday %q}, want {state %d, holiday %q}",
+				c.day, c.month, got.State, got.Holiday, c.state, c.holiday)
+		}
+	}
+}
+
+// Without a holiday region (the default) no holidays appear.
+func TestGetYearNoHolidayRegion(t *testing.T) {
+	db := dbtest.New()
+	svc := &Service{db: db}
+
+	resp, err := svc.GetYear(model.GetYearRequest{Meta: model.GetYearRequestMeta{UserID: 1, Year: 2025}})
+	if err != nil {
+		t.Fatalf("GetYear: %v", err)
+	}
+	if got, ok := resp.Data.Months[12].Days[25]; ok {
+		t.Errorf("Christmas Day should not be present without a region, got %+v", got)
+	}
+}
+
+func TestMergeHolidaysWithYearEmptyInput(t *testing.T) {
+	got := mergeHolidaysWithYear(model.YearState{}, "AU-NSW", 2026, 1)
+	if day := got.Months[1].Days[1]; day.State != model.StateScheduledOther || day.Holiday != "New Year's Day" {
+		t.Errorf("1 Jan 2026 = %+v", day)
+	}
+	if got := mergeHolidaysWithYear(model.YearState{}, "nowhere", 2026, 1); got.Months != nil {
+		t.Errorf("unknown region should leave the year untouched, got %+v", got)
+	}
+}

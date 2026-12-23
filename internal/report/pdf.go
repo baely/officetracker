@@ -25,6 +25,7 @@ type PDF struct {
 	report             Report
 	monthlySummaries   map[time.Time]MonthlySummary
 	schedulePreferences model.SchedulePreferences
+	holidays           *holidayCalendar
 	name               string
 	start, end         time.Time
 }
@@ -42,7 +43,12 @@ func (r *fileReporter) GeneratePDF(userID int, name string, start, end time.Time
 		return nil, fmt.Errorf("failed to get schedule preferences: %w", err)
 	}
 
-	p := newPDF(report, schedulePrefs, name, start, end)
+	holidayCal, err := r.holidayCalendar(userID)
+	if err != nil {
+		return nil, err
+	}
+
+	p := newPDF(report, schedulePrefs, holidayCal, name, start, end)
 	p.addCoverPage()
 
 	var buf bytes.Buffer
@@ -58,7 +64,7 @@ func (r *fileReporter) GeneratePDF(userID int, name string, start, end time.Time
 	return buf.Bytes(), nil
 }
 
-func newPDF(report Report, schedulePrefs model.SchedulePreferences, name string, start, end time.Time) *PDF {
+func newPDF(report Report, schedulePrefs model.SchedulePreferences, holidayCal *holidayCalendar, name string, start, end time.Time) *PDF {
 	f := gofpdf.New("P", "mm", "A4", "")
 	f.SetMargins(15, 30, 15)
 	f.AliasNbPages("{pages}")
@@ -76,6 +82,7 @@ func newPDF(report Report, schedulePrefs model.SchedulePreferences, name string,
 		Fpdf:               f,
 		report:             report,
 		schedulePreferences: schedulePrefs,
+		holidays:           holidayCal,
 		name:               name,
 		start:              start,
 		end:                end,
@@ -198,6 +205,9 @@ func (p *PDF) addMonthTable(month time.Time) {
 	for day := range getDays(month, month.AddDate(0, 1, 0)) {
 		status := p.report.Get(day.Month(), day.Year()).Days[day.Day()].State
 		statusStr := getStatusString(status)
+		if status == model.StateUntracked && p.holidays.name(day) != "" {
+			statusStr = "Public holiday"
+		}
 
 		p.CellFormat(40, 6, padString(day.Format("02 January"), 2, 2), "1", 0, "L", false, 0, "")
 		p.CellFormat(40, 6, padString(day.Format("Monday"), 2, 2), "1", 0, "L", false, 0, "")
@@ -260,8 +270,9 @@ func (p *PDF) countScheduledDays(year int, month time.Month) int {
 			isScheduled = p.schedulePreferences.Saturday != model.StateUntracked
 		}
 
-		// Check if this day is untracked and scheduled
-		if isScheduled {
+		// Check if this day is untracked and scheduled. An untracked public
+		// holiday is not an expected work day.
+		if isScheduled && p.holidays.name(date) == "" {
 			dayState, exists := monthState.Days[day]
 			if !exists || dayState.State == model.StateUntracked {
 				scheduledCount++

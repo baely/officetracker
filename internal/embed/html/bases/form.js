@@ -27,10 +27,12 @@ class Data {
     static calendarDOM = document.getElementById("calendar");
     static notesDOM = document.getElementById("notes");
     static targetDOM = document.getElementById("target-progress");
+    static holidaysDOM = document.getElementById("holiday-list");
 
-    constructor(state, notes) {
+    constructor(state, notes, holidays) {
         this.state = state;
         this.notes = notes;
+        this.holidays = holidays;
         this.updateDate(true, false);
         this.refreshDOM();
         Data.notesDOM.addEventListener("blur", () => { this.updateNote() });
@@ -57,7 +59,7 @@ class Data {
     }
 
     drawCalendar() {
-        let calendarDOM = generateCalendar(this.currentMonth, this.currentYear, this.state,
+        let calendarDOM = generateCalendar(this.currentMonth, this.currentYear, this.state, this.holidays,
             (dayDOM, direction) => this.cycleState(dayDOM, direction)
         );
         Data.calendarDOM.removeAttribute("id");
@@ -72,6 +74,17 @@ class Data {
             this.notes[this.currentMonth+1] = "";
         }
         Data.notesDOM.value = this.notes[this.currentMonth+1];
+    }
+
+    // drawHolidays lists the public holidays in the month on screen, so their
+    // names can be read without hovering over the calendar.
+    drawHolidays() {
+        const names = this.holidays[this.currentMonth + 1] || {};
+        const days = Object.keys(names).map(day => parseInt(day, 10)).sort((a, b) => a - b);
+        const shortMonth = monthNames[this.currentMonth].substring(0, 3);
+        Data.holidaysDOM.hidden = days.length === 0;
+        Data.holidaysDOM.textContent = "Public holidays: " +
+            days.map(day => `${day} ${shortMonth} ${names[day]}`).join(" \u00b7 ");
     }
 
     // drawTarget renders the attendance target: progress for the current
@@ -218,6 +231,7 @@ class Data {
             .then(r => r.json())
             .then(payload => {
                 this.state = mapState(payload);
+                this.holidays = mapHolidays(payload);
                 this.refreshDOM();
             });
     }
@@ -234,6 +248,7 @@ class Data {
 
     refreshDOM() {
         this.drawCalendar();
+        this.drawHolidays();
         this.drawNotes();
         this.drawTarget();
         this.updateTitle();
@@ -341,10 +356,11 @@ let rawState = {{ .YearlyState }};
 let rawNotes = {{ .YearlyNotes }};
 let state = mapState(rawState);
 let notes = mapNotes(rawNotes);
+let holidays = mapHolidays(rawState);
 
-let data = new Data(state, notes);
+let data = new Data(state, notes, holidays);
 
-function generateCalendar(month, year, currState, callback) {
+function generateCalendar(month, year, currState, currHolidays, callback) {
     let calendar = document.createElement("div");
     let table = document.createElement('table');
     let thead = document.createElement('thead');
@@ -378,6 +394,13 @@ function generateCalendar(month, year, currState, callback) {
                 }
                 td.dataset.state = cellState; // Initial state; styled via data-state
 
+                // Public holidays in the user's holiday region get a marker
+                let holiday = (currHolidays[month+1] || {})[currentDate.getDate()];
+                if (holiday) {
+                    td.classList.add('holiday');
+                    td.setAttribute('aria-label', currentDate.getDate() + ", " + holiday);
+                }
+
                 if (currentDate.getTime() === today.getTime()) { td.classList.add('today'); }
                 td.addEventListener('click', function () { callback(this, 1); });
                 td.addEventListener('contextmenu', function (event) {
@@ -388,7 +411,7 @@ function generateCalendar(month, year, currState, callback) {
                 // Add tooltip events for running total
                 let dayNum = currentDate.getDate();
                 td.addEventListener('mouseenter', function(event) {
-                    showTooltip(event, currState, month, year, dayNum);
+                    showTooltip(event, currState, month, year, dayNum, holiday);
                 });
                 td.addEventListener('mouseleave', hideTooltip);
             }
@@ -416,6 +439,22 @@ function mapState(payload) {
         }
     }
     return state;
+}
+
+// mapHolidays picks out the named public holidays: {month: {day: name}}.
+function mapHolidays(payload) {
+    let holidays = {};
+    for (const [month, value] of Object.entries(payload.data.months)) {
+        for (const [day, dayVal] of Object.entries(value.days)) {
+            if (dayVal.holiday) {
+                if (!(month in holidays)) {
+                    holidays[month] = {};
+                }
+                holidays[month][day] = dayVal.holiday;
+            }
+        }
+    }
+    return holidays;
 }
 
 function mapNotes(payload) {
@@ -531,7 +570,7 @@ function calculateAllTimeTotal(currState, currentMonth, upToDay) {
     return { presentDays, totalWorkDays, percentage };
 }
 
-function showTooltip(event, currState, month, year, day) {
+function showTooltip(event, currState, month, year, day, holiday) {
     // Remove any existing tooltip
     hideTooltip();
 
@@ -553,6 +592,11 @@ function showTooltip(event, currState, month, year, day) {
     tooltip.innerHTML = `<strong>Through ${monthNames[month]} ${day}:</strong><br>` + weekLine +
         `Month: ${monthTotal.presentDays}/${monthTotal.totalWorkDays} days (${monthTotal.percentage}%)<br>` +
         `Year: ${allTimeTotal.presentDays}/${allTimeTotal.totalWorkDays} days (${allTimeTotal.percentage}%)`;
+    if (holiday) {
+        let holidayLine = document.createElement('div');
+        holidayLine.textContent = "Public holiday: " + holiday;
+        tooltip.prepend(holidayLine);
+    }
 
     document.body.appendChild(tooltip);
 

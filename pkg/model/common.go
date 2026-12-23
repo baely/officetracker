@@ -15,6 +15,10 @@ const (
 
 type DayState struct {
 	State State `json:"state"`
+	// Holiday is the name of the public holiday on this day in the user's
+	// holiday region, if any. It is only set when reading a year of state and
+	// is ignored when saving.
+	Holiday string `json:"holiday,omitempty"`
 }
 
 type MonthState struct {

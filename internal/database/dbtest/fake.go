@@ -40,6 +40,7 @@ type Fake struct {
 	sched  model.SchedulePreferences
 	cal    model.CalendarPreferences
 	target model.TargetPreferences
+	hols   model.HolidayPreferences
 
 	// LinkedAccounts is returned verbatim by GetUserLinkedAccounts.
 	LinkedAccounts []model.LinkedAccount
@@ -340,6 +341,21 @@ func (f *Fake) SaveTargetPreferences(_ int, prefs model.TargetPreferences) error
 		return err
 	}
 	f.target = prefs
+	return nil
+}
+
+func (f *Fake) GetHolidayPreferences(_ int) (model.HolidayPreferences, error) {
+	if err := f.fail("GetHolidayPreferences"); err != nil {
+		return model.HolidayPreferences{}, err
+	}
+	return f.hols, nil
+}
+
+func (f *Fake) SaveHolidayPreferences(_ int, prefs model.HolidayPreferences) error {
+	if err := f.fail("SaveHolidayPreferences"); err != nil {
+		return err
+	}
+	f.hols = prefs
 	return nil
 }
 

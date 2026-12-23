@@ -153,7 +153,7 @@ func TestGenerateSummaries(t *testing.T) {
 		}},
 	}}
 	// No schedule, so no phantom scheduled days.
-	p := newPDF(report, model.SchedulePreferences{}, "", date(2024, 1, 1), date(2024, 2, 1))
+	p := newPDF(report, model.SchedulePreferences{}, nil, "", date(2024, 1, 1), date(2024, 2, 1))
 
 	if len(p.monthlySummaries) != 1 {
 		t.Fatalf("expected 1 monthly summary, got %d", len(p.monthlySummaries))
@@ -184,14 +184,14 @@ func TestCountScheduledDays(t *testing.T) {
 		}},
 	}}
 	prefs := model.SchedulePreferences{Monday: model.StateWorkFromOffice}
-	p := newPDF(report, prefs, "", date(2024, 1, 1), date(2024, 2, 1))
+	p := newPDF(report, prefs, nil, "", date(2024, 1, 1), date(2024, 2, 1))
 
 	if got := p.countScheduledDays(2024, time.January); got != 4 {
 		t.Errorf("countScheduledDays = %d, want 4 (5 Mondays minus the 1 recorded office day)", got)
 	}
 
 	// With no schedule at all, nothing is counted.
-	p2 := newPDF(Report{Months: map[Key]model.MonthState{}}, model.SchedulePreferences{}, "", date(2024, 1, 1), date(2024, 2, 1))
+	p2 := newPDF(Report{Months: map[Key]model.MonthState{}}, model.SchedulePreferences{}, nil, "", date(2024, 1, 1), date(2024, 2, 1))
 	if got := p2.countScheduledDays(2024, time.January); got != 0 {
 		t.Errorf("countScheduledDays with no schedule = %d, want 0", got)
 	}
@@ -275,4 +275,48 @@ func equalStrings(a, b []string) bool {
 		}
 	}
 	return true
+}
+
+// With a holiday region set, an untracked public holiday is labelled "Holiday"
+// rather than "Scheduled", and a recorded day keeps what was recorded.
+func TestGenerateCSVPublicHoliday(t *testing.T) {
+	db := dbtest.New()
+	db.SaveSchedulePreferences(1, model.SchedulePreferences{
+		Monday: model.StateWorkFromOffice, Tuesday: model.StateWorkFromOffice, Friday: model.StateWorkFromOffice,
+	})
+	db.SaveHolidayPreferences(1, model.HolidayPreferences{Region: "AU-VIC"})
+	// Worked from home on the Friday public holiday (Australia Day 2024).
+	db.SaveDay(1, 26, 1, 2024, model.DayState{State: model.StateWorkFromHome})
+	r := New(db)
+
+	// Fri 26 Jan 2024 (Australia Day) to Tue 30 Jan; Mon 1 Jan is New Year's Day.
+	out, err := r.GenerateCSV(1, date(2024, 1, 26), date(2024, 1, 31))
+	if err != nil {
+		t.Fatalf("GenerateCSV: %v", err)
+	}
+	want := "Date,State\n2024-01-26,Home\n2024-01-29,Scheduled\n2024-01-30,Scheduled\n"
+	if string(out) != want {
+		t.Fatalf("CSV = %q, want %q", out, want)
+	}
+
+	out, err = r.GenerateCSV(1, date(2024, 1, 1), date(2024, 1, 3))
+	if err != nil {
+		t.Fatalf("GenerateCSV: %v", err)
+	}
+	want = "Date,State\n2024-01-01,Holiday\n2024-01-02,Scheduled\n"
+	if string(out) != want {
+		t.Fatalf("CSV = %q, want %q", out, want)
+	}
+}
+
+// An untracked public holiday is not counted as an expected (scheduled) day.
+func TestCountScheduledDaysSkipsHolidays(t *testing.T) {
+	prefs := model.SchedulePreferences{Monday: model.StateWorkFromOffice}
+	cal := &holidayCalendar{region: "AU-VIC", years: make(map[int]map[int]map[int]string)}
+	p := newPDF(Report{Months: map[Key]model.MonthState{}}, prefs, cal, "", date(2024, 1, 1), date(2024, 2, 1))
+
+	// January 2024 has five Mondays; the 1st is New Year's Day.
+	if got := p.countScheduledDays(2024, time.January); got != 4 {
+		t.Errorf("countScheduledDays = %d, want 4", got)
+	}
 }

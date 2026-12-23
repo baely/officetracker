@@ -441,3 +441,41 @@ func keysOf(m map[int]model.MonthState) []int {
 	}
 	return out
 }
+
+func TestSQLiteHolidayPreferences(t *testing.T) {
+	db := newTestDB(t)
+
+	// No region before any save.
+	prefs, err := db.GetHolidayPreferences(1)
+	if err != nil {
+		t.Fatalf("GetHolidayPreferences default: %v", err)
+	}
+	if prefs.Region != "" {
+		t.Errorf("default region = %q, want empty", prefs.Region)
+	}
+
+	if err := db.SaveHolidayPreferences(1, model.HolidayPreferences{Region: "AU-VIC"}); err != nil {
+		t.Fatalf("SaveHolidayPreferences: %v", err)
+	}
+	if got, _ := db.GetHolidayPreferences(1); got.Region != "AU-VIC" {
+		t.Errorf("region round-trip = %q, want AU-VIC", got.Region)
+	}
+
+	// Saving another preference keeps the region, and vice versa.
+	if err := db.SaveTargetPreferences(1, model.TargetPreferences{TargetPercent: 50}); err != nil {
+		t.Fatalf("SaveTargetPreferences: %v", err)
+	}
+	if got, _ := db.GetHolidayPreferences(1); got.Region != "AU-VIC" {
+		t.Errorf("region after saving target = %q, want AU-VIC", got.Region)
+	}
+
+	if err := db.SaveHolidayPreferences(1, model.HolidayPreferences{}); err != nil {
+		t.Fatalf("SaveHolidayPreferences clear: %v", err)
+	}
+	if got, _ := db.GetHolidayPreferences(1); got.Region != "" {
+		t.Errorf("cleared region = %q, want empty", got.Region)
+	}
+	if got, _ := db.GetTargetPreferences(1); got.TargetPercent != 50 {
+		t.Errorf("target after clearing region = %d, want 50", got.TargetPercent)
+	}
+}

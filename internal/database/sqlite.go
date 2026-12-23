@@ -547,6 +547,47 @@ func (s *sqliteClient) SaveTargetPreferences(_ int, prefs model.TargetPreference
 	return err
 }
 
+func (s *sqliteClient) GetHolidayPreferences(_ int) (model.HolidayPreferences, error) {
+	var prefs model.HolidayPreferences
+
+	// Make sure the column exists (ignore the error if it already does).
+	s.db.Exec(`ALTER TABLE user_preferences ADD COLUMN holiday_region TEXT DEFAULT '';`)
+
+	q := `SELECT COALESCE(holiday_region, '') FROM user_preferences LIMIT 1;`
+	if err := s.db.QueryRow(q).Scan(&prefs.Region); err != nil {
+		// No row yet (or other read issue) - fall back to defaults.
+		return model.HolidayPreferences{}, nil
+	}
+	return prefs, nil
+}
+
+func (s *sqliteClient) SaveHolidayPreferences(_ int, prefs model.HolidayPreferences) error {
+	// Make sure the table and column exist.
+	q := `CREATE TABLE IF NOT EXISTS user_preferences (
+        theme TEXT DEFAULT 'default',
+        weather_enabled INTEGER DEFAULT 0,
+        time_based_enabled INTEGER DEFAULT 0,
+        location TEXT DEFAULT NULL
+    );`
+	if _, err := s.db.Exec(q); err != nil {
+		return err
+	}
+	s.db.Exec(`ALTER TABLE user_preferences ADD COLUMN holiday_region TEXT DEFAULT '';`)
+
+	q = `SELECT COUNT(*) FROM user_preferences;`
+	var count int
+	if err := s.db.QueryRow(q).Scan(&count); err != nil {
+		return err
+	}
+
+	if count == 0 {
+		_, err := s.db.Exec(`INSERT INTO user_preferences (holiday_region) VALUES (?);`, prefs.Region)
+		return err
+	}
+	_, err := s.db.Exec(`UPDATE user_preferences SET holiday_region = ?;`, prefs.Region)
+	return err
+}
+
 func (s *sqliteClient) IsUserSuspended(_ int) (bool, error) {
 	// Standalone mode doesn't support suspension
 	return false, nil

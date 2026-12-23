@@ -45,6 +45,8 @@ type Databaser interface {
 	SaveCalendarPreferences(userID int, prefs model.CalendarPreferences) error
 	GetTargetPreferences(userID int) (model.TargetPreferences, error)
 	SaveTargetPreferences(userID int, prefs model.TargetPreferences) error
+	GetHolidayPreferences(userID int) (model.HolidayPreferences, error)
+	SaveHolidayPreferences(userID int, prefs model.HolidayPreferences) error
 
 	SaveSecret(userID int, secret string, name string) error
 	ListActiveTokens(userID int) ([]TokenMetadata, error)
