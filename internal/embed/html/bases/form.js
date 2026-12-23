@@ -27,7 +27,6 @@ class Data {
     static calendarDOM = document.getElementById("calendar");
     static notesDOM = document.getElementById("notes");
     static targetDOM = document.getElementById("target-progress");
-    static holidaysDOM = document.getElementById("holiday-list");
 
     constructor(state, notes, holidays) {
         this.state = state;
@@ -74,17 +73,6 @@ class Data {
             this.notes[this.currentMonth+1] = "";
         }
         Data.notesDOM.value = this.notes[this.currentMonth+1];
-    }
-
-    // drawHolidays lists the public holidays in the month on screen, so their
-    // names can be read without hovering over the calendar.
-    drawHolidays() {
-        const names = this.holidays[this.currentMonth + 1] || {};
-        const days = Object.keys(names).map(day => parseInt(day, 10)).sort((a, b) => a - b);
-        const shortMonth = monthNames[this.currentMonth].substring(0, 3);
-        Data.holidaysDOM.hidden = days.length === 0;
-        Data.holidaysDOM.textContent = "Public holidays: " +
-            days.map(day => `${day} ${shortMonth} ${names[day]}`).join(" \u00b7 ");
     }
 
     // drawTarget renders the attendance target: progress for the current
@@ -248,7 +236,6 @@ class Data {
 
     refreshDOM() {
         this.drawCalendar();
-        this.drawHolidays();
         this.drawNotes();
         this.drawTarget();
         this.updateTitle();
