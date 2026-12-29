@@ -45,6 +45,15 @@ cp config/sample.env config/local.env
 docker compose up
 ```
 
+Compose starts a mock OIDC provider in place of Auth0, so logging in at
+http://localhost:8080 signs you straight in as a test user with no username or
+password. To switch between several users, set `MOCK_OIDC_USERS` to a JSON
+array and the login becomes a one-click account picker:
+
+```shell
+MOCK_OIDC_USERS='[{"sub":"auth0|alice","nickname":"Alice"},{"sub":"auth0|bob","nickname":"Bob"}]' docker compose up
+```
+
 Alternatively, pull the latest image:
 ```shell
 docker pull asia-southeast1-docker.pkg.dev/officetracker-501000/officetracker/officetracker:latest
