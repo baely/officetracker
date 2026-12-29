@@ -41,82 +41,26 @@ services:
       POSTGRES_PORT: 5432
       POSTGRES_DB: postgres
 
-  oidc-server-mock:
-    image: ghcr.io/soluto/oidc-server-mock:0.8.3
+  # Mock OIDC provider standing in for Auth0. It signs you in without asking for
+  # credentials. Set MOCK_OIDC_USERS to a JSON array of several users to get a
+  # one-click account picker instead, e.g.
+  #   [{"sub": "auth0|alice", "nickname": "Alice"}, {"sub": "auth0|bob", "nickname": "Bob"}]
+  oidc-mock:
+    build:
+      context: .
+      dockerfile: ./Dockerfile.mockoidc
     container_name: officetracker-oidc-mock
     ports:
-      - "4011:80"
+      - "4011:4011"
     environment:
-      ASPNETCORE_ENVIRONMENT: Development
-      SERVER_OPTIONS_INLINE: |
-        {
-          "IssuerUri": "http://localhost:4011",
-          "AccessTokenJwtType": "JWT",
-          "Discovery": {
-            "ShowKeySet": true
-          },
-          "Authentication": {
-            "CookieSameSiteMode": "Lax",
-            "CheckSessionCookieSameSiteMode": "Lax"
-          }
-        }
-      LOGIN_OPTIONS_INLINE: |
-        {
-          "AllowRememberLogin": false
-        }
-      LOGOUT_OPTIONS_INLINE: |
-        {
-          "AutomaticRedirectAfterSignOut": true
-        }
-      CLIENTS_CONFIGURATION_INLINE: |
-        [
-          {
-            "ClientId": "officetracker-local-client",
-            "ClientSecrets": ["officetracker-local-secret"],
-            "Description": "Officetracker local development client",
-            "AllowedGrantTypes": ["authorization_code"],
-            "RequirePkce": false,
-            "AllowAccessTokensViaBrowser": true,
-            "RedirectUris": [
-              "http://localhost:8080/auth/callback/auth0"
-            ],
-            "AllowedScopes": ["openid", "profile"],
-            "IdentityTokenLifetime": 3600,
-            "AccessTokenLifetime": 3600,
-            "RequireClientSecret": false
-          }
-        ]
-      USERS_CONFIGURATION_INLINE: |
-        [
-          {
-            "SubjectId": "auth0|mock-user-001",
-            "Username": "user",
-            "Password": "password",
-            "Claims": [
-              {
-                "Type": "sub",
-                "Value": "auth0|mock-user-001",
-                "ValueType": "string"
-              },
-              {
-                "Type": "nickname",
-                "Value": "Test User",
-                "ValueType": "string"
-              },
-              {
-                "Type": "picture",
-                "Value": "https://api.dicebear.com/7.x/avataaars/svg?seed=mock-user-001",
-                "ValueType": "string"
-              }
-            ]
-          }
-        ]
+      MOCK_OIDC_ISSUER: http://localhost:4011
+      MOCK_OIDC_USERS: ${MOCK_OIDC_USERS:-}
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:80/.well-known/openid-configuration"]
-      interval: 5s
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4011/.well-known/openid-configuration"]
+      interval: 2s
       timeout: 3s
       retries: 10
-      start_period: 10s
+      start_period: 5s
 
   app:
     build:
@@ -129,7 +73,7 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
-      oidc-server-mock:
+      oidc-mock:
         condition: service_healthy
     ports:
       - "8080:8080"
