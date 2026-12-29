@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/baely/officetracker/internal/holidays"
 	"github.com/baely/officetracker/internal/util"
 	"github.com/baely/officetracker/pkg/model"
 )
@@ -83,6 +84,22 @@ func (i *Service) GetYear(req model.GetYearRequest) (model.GetYearResponse, erro
 
 	// Merge schedule preferences with actual state
 	mergedState := i.mergeScheduleWithYear(state, schedulePrefs, req.Meta.Year, startMonth)
+
+	// Public holidays take the place of the weekly schedule on their day
+	holidayPrefs, err := i.db.GetHolidayPreferences(req.Meta.UserID)
+	if err != nil {
+		err = fmt.Errorf("failed to get holiday preferences: %w", err)
+		return model.GetYearResponse{}, err
+	}
+	if holidays.ValidRegion(holidayPrefs.Region) {
+		from, to := trackingYearBounds(req.Meta.Year, startMonth)
+		list, err := i.db.GetPublicHolidays(holidayPrefs.Region, from, to)
+		if err != nil {
+			err = fmt.Errorf("failed to get public holidays: %w", err)
+			return model.GetYearResponse{}, err
+		}
+		mergedState = mergeHolidaysWithYear(mergedState, list)
+	}
 
 	return model.GetYearResponse{
 		Data: mergedState,
@@ -202,6 +219,45 @@ func (i *Service) mergeScheduleWithYear(yearState model.YearState, schedulePrefs
 				}
 			}
 		}
+	}
+
+	return yearState
+}
+
+// trackingYearBounds returns the first and last day of a tracking year.
+func trackingYearBounds(year int, startMonth int) (time.Time, time.Time) {
+	startMonth = util.NormaliseStartMonth(startMonth)
+	firstYear, _ := util.TrackingYearCalendarYears(year, startMonth)
+	from := time.Date(firstYear, time.Month(startMonth), 1, 0, 0, 0, 0, time.UTC)
+	return from, from.AddDate(1, 0, -1)
+}
+
+// mergeHolidaysWithYear marks public holidays on a tracking year of state.
+// The holidays must all fall inside that tracking year. Every holiday is
+// labelled with its name. A holiday the user has not recorded anything on
+// shows as scheduled "other", so it is left out of attendance totals,
+// replacing whatever the weekly schedule put there.
+func mergeHolidaysWithYear(yearState model.YearState, list []holidays.Holiday) model.YearState {
+	if len(list) == 0 {
+		return yearState
+	}
+	if yearState.Months == nil {
+		yearState.Months = make(map[int]model.MonthState)
+	}
+	for _, h := range list {
+		month := int(h.Date.Month())
+		monthState := yearState.Months[month]
+		if monthState.Days == nil {
+			monthState.Days = make(map[int]model.DayState)
+		}
+		dayState := monthState.Days[h.Date.Day()]
+		dayState.Holiday = h.Name
+		switch dayState.State {
+		case model.StateUntracked, model.StateScheduledWorkFromHome, model.StateScheduledWorkFromOffice:
+			dayState.State = model.StateScheduledOther
+		}
+		monthState.Days[h.Date.Day()] = dayState
+		yearState.Months[month] = monthState
 	}
 
 	return yearState

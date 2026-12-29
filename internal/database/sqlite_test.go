@@ -2,9 +2,12 @@ package database
 
 import (
 	"path/filepath"
+	"reflect"
 	"testing"
+	"time"
 
 	"github.com/baely/officetracker/internal/config"
+	"github.com/baely/officetracker/internal/holidays"
 	"github.com/baely/officetracker/pkg/model"
 )
 
@@ -440,4 +443,107 @@ func keysOf(m map[int]model.MonthState) []int {
 		out = append(out, k)
 	}
 	return out
+}
+
+func TestSQLiteHolidayPreferences(t *testing.T) {
+	db := newTestDB(t)
+
+	// No region before any save.
+	prefs, err := db.GetHolidayPreferences(1)
+	if err != nil {
+		t.Fatalf("GetHolidayPreferences default: %v", err)
+	}
+	if prefs.Region != "" {
+		t.Errorf("default region = %q, want empty", prefs.Region)
+	}
+
+	if err := db.SaveHolidayPreferences(1, model.HolidayPreferences{Region: "AU-VIC"}); err != nil {
+		t.Fatalf("SaveHolidayPreferences: %v", err)
+	}
+	if got, _ := db.GetHolidayPreferences(1); got.Region != "AU-VIC" {
+		t.Errorf("region round-trip = %q, want AU-VIC", got.Region)
+	}
+
+	// Saving another preference keeps the region, and vice versa.
+	if err := db.SaveTargetPreferences(1, model.TargetPreferences{TargetPercent: 50}); err != nil {
+		t.Fatalf("SaveTargetPreferences: %v", err)
+	}
+	if got, _ := db.GetHolidayPreferences(1); got.Region != "AU-VIC" {
+		t.Errorf("region after saving target = %q, want AU-VIC", got.Region)
+	}
+
+	if err := db.SaveHolidayPreferences(1, model.HolidayPreferences{}); err != nil {
+		t.Fatalf("SaveHolidayPreferences clear: %v", err)
+	}
+	if got, _ := db.GetHolidayPreferences(1); got.Region != "" {
+		t.Errorf("cleared region = %q, want empty", got.Region)
+	}
+	if got, _ := db.GetTargetPreferences(1); got.TargetPercent != 50 {
+		t.Errorf("target after clearing region = %d, want 50", got.TargetPercent)
+	}
+}
+
+// The public holiday table is created and filled when the database opens.
+func TestSQLitePublicHolidays(t *testing.T) {
+	db := newTestDB(t)
+	day := func(y int, m time.Month, d int) time.Time { return time.Date(y, m, d, 0, 0, 0, 0, time.UTC) }
+
+	got, err := db.GetPublicHolidays("AU-VIC", day(2026, 11, 1), day(2027, 1, 26))
+	if err != nil {
+		t.Fatalf("GetPublicHolidays: %v", err)
+	}
+	want := []holidays.Holiday{
+		{Date: day(2026, 11, 3), Name: "Melbourne Cup"},
+		{Date: day(2026, 12, 25), Name: "Christmas Day"},
+		{Date: day(2026, 12, 26), Name: "Boxing Day"},
+		{Date: day(2026, 12, 28), Name: "Boxing Day (additional day)"},
+		{Date: day(2027, 1, 1), Name: "New Year's Day"},
+		{Date: day(2027, 1, 26), Name: "Australia Day"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("AU-VIC = %v, want %v", got, want)
+	}
+
+	// Each region has its own days: Melbourne Cup is Victoria's alone.
+	got, err = db.GetPublicHolidays("AU-NSW", day(2026, 11, 3), day(2026, 11, 3))
+	if err != nil || len(got) != 0 {
+		t.Errorf("AU-NSW on Melbourne Cup day = %v, %v; want none", got, err)
+	}
+	// Every region is seeded for the current and coming year.
+	for _, region := range holidays.Regions() {
+		for _, year := range []int{2026, 2027} {
+			got, err := db.GetPublicHolidays(region.Code, day(year, 1, 1), day(year, 12, 31))
+			if err != nil || len(got) < 10 {
+				t.Errorf("%s %d: %d holidays, err %v", region.Code, year, len(got), err)
+			}
+		}
+	}
+	// An unknown region and an unseeded year have no holidays.
+	if got, _ := db.GetPublicHolidays("nowhere", day(2026, 1, 1), day(2026, 12, 31)); len(got) != 0 {
+		t.Errorf("unknown region = %v", got)
+	}
+	if got, _ := db.GetPublicHolidays("AU-VIC", day(2040, 1, 1), day(2040, 12, 31)); len(got) != 0 {
+		t.Errorf("unseeded year = %v", got)
+	}
+}
+
+// Reopening an existing database does not duplicate or disturb the rows.
+func TestSQLitePublicHolidaysReopen(t *testing.T) {
+	dir := t.TempDir()
+	day := func(y int, m time.Month, d int) time.Time { return time.Date(y, m, d, 0, 0, 0, 0, time.UTC) }
+	var counts [2]int
+	for i := range counts {
+		db, err := NewSQLiteClient(config.SQLite{Location: dir})
+		if err != nil {
+			t.Fatalf("open %d: %v", i, err)
+		}
+		got, err := db.GetPublicHolidays("AU-QLD", day(2019, 1, 1), day(2029, 12, 31))
+		if err != nil {
+			t.Fatalf("GetPublicHolidays %d: %v", i, err)
+		}
+		counts[i] = len(got)
+	}
+	if counts[0] == 0 || counts[0] != counts[1] {
+		t.Errorf("row counts across reopen = %v", counts)
+	}
 }

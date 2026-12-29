@@ -4,12 +4,15 @@ import (
 	"database/sql"
 	"os"
 	"path/filepath"
+	"reflect"
 	"sort"
+	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/baely/officetracker/internal/config"
+	"github.com/baely/officetracker/internal/holidays"
 	"github.com/baely/officetracker/pkg/model"
 )
 
@@ -339,6 +342,22 @@ func TestPostgresPreferences(t *testing.T) {
 	if target.TargetPercent != 0 {
 		t.Errorf("cleared target = %d, want 0", target.TargetPercent)
 	}
+
+	// Holiday region: none before any save, then round-trips and clears.
+	hols, err := db.GetHolidayPreferences(uid)
+	if err != nil || hols.Region != "" {
+		t.Errorf("default holiday region = %+v, err %v, want empty", hols, err)
+	}
+	db.SaveHolidayPreferences(uid, model.HolidayPreferences{Region: "AU-VIC"})
+	hols, _ = db.GetHolidayPreferences(uid)
+	if hols.Region != "AU-VIC" {
+		t.Errorf("holiday region round-trip = %q, want AU-VIC", hols.Region)
+	}
+	db.SaveHolidayPreferences(uid, model.HolidayPreferences{})
+	hols, _ = db.GetHolidayPreferences(uid)
+	if hols.Region != "" {
+		t.Errorf("cleared holiday region = %q, want empty", hols.Region)
+	}
 }
 
 // Secrets/tokens: save, list active, look up by value, revoke.
@@ -510,5 +529,89 @@ func TestPostgresStatsSnapshot(t *testing.T) {
 	}
 	if ts.IsZero() || time.Since(ts) > time.Hour {
 		t.Errorf("snapshot timestamp looks wrong: %v", ts)
+	}
+}
+
+// The public holiday table is filled by its migration, and re-applying the
+// migration (as every deploy does) neither duplicates rows nor undoes a
+// hand-edited name.
+func TestPostgresPublicHolidays(t *testing.T) {
+	db := pgTestDB(t)
+	day := func(y int, m time.Month, d int) time.Time { return time.Date(y, m, d, 0, 0, 0, 0, time.UTC) }
+
+	got, err := db.GetPublicHolidays("AU-VIC", day(2026, 12, 25), day(2027, 1, 1))
+	if err != nil {
+		t.Fatalf("GetPublicHolidays: %v", err)
+	}
+	want := []holidays.Holiday{
+		{Date: day(2026, 12, 25), Name: "Christmas Day"},
+		{Date: day(2026, 12, 26), Name: "Boxing Day"},
+		{Date: day(2026, 12, 28), Name: "Boxing Day (additional day)"},
+		{Date: day(2027, 1, 1), Name: "New Year's Day"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("AU-VIC = %v, want %v", got, want)
+	}
+	if got, _ := db.GetPublicHolidays("AU-NSW", day(2026, 11, 3), day(2026, 11, 3)); len(got) != 0 {
+		t.Errorf("AU-NSW on Melbourne Cup day = %v, want none", got)
+	}
+
+	raw, err := rawConn(pgCfg)
+	if err != nil {
+		t.Fatalf("rawConn: %v", err)
+	}
+	defer raw.Close()
+	count := func() (n int) {
+		if err := raw.QueryRow(`SELECT COUNT(*) FROM public_holidays;`).Scan(&n); err != nil {
+			t.Fatalf("count: %v", err)
+		}
+		return n
+	}
+	before := count()
+	const edit = `UPDATE public_holidays SET "name" = $1 WHERE "region" = 'AU-VIC' AND "date" = '2026-12-25';`
+	if _, err := raw.Exec(edit, "Edited by hand"); err != nil {
+		t.Fatalf("edit: %v", err)
+	}
+	defer raw.Exec(edit, "Christmas Day")
+	migration, err := os.ReadFile("postgres/migrations/015-public-holidays.sql")
+	if err != nil {
+		t.Fatalf("read migration: %v", err)
+	}
+	if _, err := raw.Exec(string(migration)); err != nil {
+		t.Fatalf("re-apply migration: %v", err)
+	}
+	if after := count(); before == 0 || after != before {
+		t.Errorf("rows before/after re-applying = %d/%d", before, after)
+	}
+	got, _ = db.GetPublicHolidays("AU-VIC", day(2026, 12, 25), day(2026, 12, 25))
+	if len(got) != 1 || got[0].Name != "Edited by hand" {
+		t.Errorf("hand-edited row after re-applying = %v", got)
+	}
+}
+
+// A failed statement aborts the transaction. The caller must get that
+// statement's error, not the generic one a commit would then return, and
+// earlier writes in the transaction must not be kept.
+func TestPostgresTransactionReturnsOriginalError(t *testing.T) {
+	db := pgTestDB(t)
+	p := db.(*postgres)
+
+	err := p.readWriteTransaction(func(tx *sql.Tx) error {
+		if _, err := tx.Exec(`INSERT INTO users DEFAULT VALUES;`); err != nil {
+			return err
+		}
+		_, err := tx.Exec(`SELECT * FROM no_such_table;`)
+		return err
+	})
+	if err == nil || !strings.Contains(err.Error(), "no_such_table") {
+		t.Fatalf("want the missing table error, got %v", err)
+	}
+
+	var count int
+	if err := p.db.QueryRow(`SELECT COUNT(*) FROM users;`).Scan(&count); err != nil {
+		t.Fatalf("count users: %v", err)
+	}
+	if count != 0 {
+		t.Fatalf("want the insert rolled back, found %d users", count)
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
 
+	"github.com/baely/officetracker/internal/holidays"
 	"github.com/baely/officetracker/internal/util"
 	"github.com/baely/officetracker/pkg/model"
 )
@@ -59,12 +60,27 @@ func (i *Service) GetSettings(req model.GetSettingsRequest) (model.GetSettingsRe
 	}
 	targetPrefs.TargetCadence = util.NormaliseTargetCadence(targetPrefs.TargetCadence)
 
+	holidayPrefs, err := i.db.GetHolidayPreferences(req.Meta.UserID)
+	if err != nil {
+		return model.GetSettingsResponse{}, err
+	}
+	if !holidays.ValidRegion(holidayPrefs.Region) {
+		holidayPrefs.Region = ""
+	}
+
+	var holidayRegions []model.HolidayRegion
+	for _, region := range holidays.Regions() {
+		holidayRegions = append(holidayRegions, model.HolidayRegion{Code: region.Code, Name: region.Name})
+	}
+
 	return model.GetSettingsResponse{
 		LinkedAccounts:      linkedAccounts,
 		ThemePreferences:    themePrefs,
 		SchedulePreferences: schedulePrefs,
 		CalendarPreferences: calendarPrefs,
 		TargetPreferences:   targetPrefs,
+		HolidayPreferences:  holidayPrefs,
+		HolidayRegions:      holidayRegions,
 	}, nil
 }
 
@@ -97,4 +113,12 @@ func (i *Service) UpdateTargetPreferences(req model.UpdateTargetPreferencesReque
 	req.Data.TargetCadence = util.NormaliseTargetCadence(req.Data.TargetCadence)
 	err := i.db.SaveTargetPreferences(req.Meta.UserID, req.Data)
 	return model.UpdateTargetPreferencesResponse{}, err
+}
+
+func (i *Service) UpdateHolidayPreferences(req model.UpdateHolidayPreferencesRequest) (model.UpdateHolidayPreferencesResponse, error) {
+	if req.Data.Region != "" && !holidays.ValidRegion(req.Data.Region) {
+		return model.UpdateHolidayPreferencesResponse{}, &model.BadRequestError{Message: "Unknown holiday region"}
+	}
+	err := i.db.SaveHolidayPreferences(req.Meta.UserID, req.Data)
+	return model.UpdateHolidayPreferencesResponse{}, err
 }

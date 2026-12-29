@@ -12,7 +12,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { Api, isUnauthorized, MonthDays, TargetCadence } from '../api';
+import { Api, isUnauthorized, MonthDays, MonthHolidays, TargetCadence } from '../api';
 import Calendar from '../components/Calendar';
 import Header from '../components/Header';
 import Legend from '../components/Legend';
@@ -63,6 +63,8 @@ export default function CalendarScreen({ conn, onUnauthorized }: Props) {
 
   // Loaded tracking year, keyed month (1-12) -> day -> state.
   const [yearData, setYearData] = useState<Record<number, MonthDays>>({});
+  // Public holidays in the loaded tracking year, keyed month -> day -> name.
+  const [holidays, setHolidays] = useState<Record<number, MonthHolidays>>({});
   const [notes, setNotes] = useState<Record<number, string>>({});
   const [loadedFy, setLoadedFy] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -149,10 +151,11 @@ export default function CalendarScreen({ conn, onUnauthorized }: Props) {
       setError(null);
       try {
         const [year, yearNotes] = await Promise.all([
-          api.getYear(targetFy),
+          api.getYearDetail(targetFy),
           api.getNotes(targetFy),
         ]);
-        setYearData(year);
+        setYearData(year.days);
+        setHolidays(year.holidays);
         setNotes(yearNotes);
         setLoadedFy(targetFy);
       } catch (e: any) {
@@ -178,6 +181,10 @@ export default function CalendarScreen({ conn, onUnauthorized }: Props) {
   }, [notes, view.month]);
 
   const days: MonthDays = yearData[view.month] ?? {};
+  const monthHolidays: MonthHolidays = holidays[view.month] ?? {};
+  const holidayDays = Object.keys(monthHolidays)
+    .map(Number)
+    .sort((a, b) => a - b);
 
   const onCycle = useCallback(
     (day: number, direction: 1 | -1) => {
@@ -201,8 +208,11 @@ export default function CalendarScreen({ conn, onUnauthorized }: Props) {
           // Clearing a day may reveal a server-computed scheduled state; refetch,
           // but only apply it if we haven't since navigated to another year.
           if (next === AttendanceState.Untracked) {
-            return api.getYear(targetFy).then((data) => {
-              if (fyRef.current === targetFy) setYearData(data);
+            return api.getYearDetail(targetFy).then((data) => {
+              if (fyRef.current === targetFy) {
+                setYearData(data.days);
+                setHolidays(data.holidays);
+              }
             });
           }
         })
@@ -343,6 +353,18 @@ export default function CalendarScreen({ conn, onUnauthorized }: Props) {
               readOnly={readOnly}
             />
           </View>
+
+          {holidayDays.length > 0 && (
+            <Text style={styles.tip}>
+              Public holidays:{' '}
+              {holidayDays
+                .map(
+                  (day) =>
+                    `${day} ${MONTH_NAMES[view.month - 1].slice(0, 3)} ${monthHolidays[day]}`,
+                )
+                .join(' \u00b7 ')}
+            </Text>
+          )}
 
           <Text style={styles.tip}>
             Tap a day to cycle through home, office and other; long-press to go

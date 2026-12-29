@@ -4,7 +4,7 @@ import { Connection } from './storage';
 // Wire formats returned by the Go server (pkg/model).
 interface YearStatePayload {
   data: {
-    months: Record<string, { days: Record<string, { state: number }> }>;
+    months: Record<string, { days: Record<string, { state: number; holiday?: string }> }>;
   };
 }
 
@@ -14,6 +14,22 @@ interface NotesPayload {
 
 // month (1-12) -> day (1-31) -> state
 export type MonthDays = Record<number, AttendanceState>;
+
+// day (1-31) -> name of the public holiday on that day
+export type MonthHolidays = Record<number, string>;
+
+// A tracking year of attendance plus the public holidays that fall in it.
+export interface YearDetail {
+  days: Record<number, MonthDays>;
+  holidays: Record<number, MonthHolidays>;
+}
+
+// A state or territory whose public holidays the server can prefill.
+export interface HolidayRegion {
+  // ISO 3166-2 code, e.g. "AU-VIC".
+  code: string;
+  name: string;
+}
 
 export const WEEKDAYS_LOWER = [
   'monday',
@@ -44,6 +60,10 @@ export interface Settings {
   targetPercent: number;
   // Period the target is measured over.
   targetCadence: TargetCadence;
+  // Region whose public holidays are prefilled ('' = none).
+  holidayRegion: string;
+  // Regions the server offers; empty on servers that predate the feature.
+  holidayRegions: HolidayRegion[];
 }
 
 // Weekly targets run Monday to Sunday.
@@ -198,19 +218,29 @@ export class Api {
   // A tracking year of attendance (scheduled days merged in by the server),
   // flattened to month -> day -> state.
   async getYear(fiscalYear: number): Promise<Record<number, MonthDays>> {
+    return (await this.getYearDetail(fiscalYear)).days;
+  }
+
+  // getYear plus the names of the public holidays in the user's holiday
+  // region, keyed month -> day. Holidays with nothing recorded on them arrive
+  // as scheduled "other".
+  async getYearDetail(fiscalYear: number): Promise<YearDetail> {
     const res = await this.request(`/api/v1/state/${fiscalYear}`, {
       headers: this.headers(),
     });
     const payload = (await res.json()) as YearStatePayload;
-    const out: Record<number, MonthDays> = {};
+    const out: YearDetail = { days: {}, holidays: {} };
     const months = payload?.data?.months ?? {};
     for (const [monthStr, monthVal] of Object.entries(months)) {
       const month = Number(monthStr);
       const days: MonthDays = {};
+      const holidays: MonthHolidays = {};
       for (const [dayStr, dayVal] of Object.entries(monthVal.days ?? {})) {
         days[Number(dayStr)] = dayVal.state as AttendanceState;
+        if (dayVal.holiday) holidays[Number(dayStr)] = dayVal.holiday;
       }
-      out[month] = days;
+      out.days[month] = days;
+      out.holidays[month] = holidays;
     }
     return out;
   }
@@ -260,6 +290,8 @@ export class Api {
       schedule_preferences?: Partial<Record<Weekday, number>>;
       calendar_preferences?: { tracking_year_start_month?: number };
       target_preferences?: { target_percent?: number; target_cadence?: string };
+      holiday_preferences?: { region?: string };
+      holiday_regions?: HolidayRegion[];
     };
     const sp = p.schedule_preferences ?? {};
     const schedule = emptySchedule();
@@ -283,6 +315,8 @@ export class Api {
       trackingYearStartMonth: startMonth,
       targetPercent,
       targetCadence,
+      holidayRegion: p.holiday_preferences?.region ?? '',
+      holidayRegions: p.holiday_regions ?? [],
     };
   }
 
@@ -311,6 +345,15 @@ export class Api {
       body: JSON.stringify({
         data: { target_percent: percent, target_cadence: cadence },
       }),
+    });
+  }
+
+  // Sets the region whose public holidays are prefilled ('' turns it off).
+  async updateHolidayRegion(region: string): Promise<void> {
+    await this.request('/api/v1/settings/holidays', {
+      method: 'PUT',
+      headers: this.headers(true),
+      body: JSON.stringify({ data: { region } }),
     });
   }
 

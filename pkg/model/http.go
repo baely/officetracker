@@ -188,6 +188,20 @@ type TargetPreferences struct {
 	TargetCadence string `json:"target_cadence,omitempty"`
 }
 
+// HolidayPreferences controls which public holidays are prefilled on the
+// user's calendar.
+type HolidayPreferences struct {
+	// Region is the ISO 3166-2 code of the state or territory whose public
+	// holidays to prefill, e.g. "AU-VIC". Empty = no prefill.
+	Region string `json:"region"`
+}
+
+// HolidayRegion is a region that HolidayPreferences.Region can be set to.
+type HolidayRegion struct {
+	Code string `json:"code"`
+	Name string `json:"name"`
+}
+
 type LinkedAccount struct {
 	Provider        string `json:"provider"`
 	ProviderDisplay string `json:"provider_display"`
@@ -200,6 +214,9 @@ type GetSettingsResponse struct {
 	SchedulePreferences SchedulePreferences `json:"schedule_preferences"`
 	CalendarPreferences CalendarPreferences `json:"calendar_preferences"`
 	TargetPreferences   TargetPreferences   `json:"target_preferences"`
+	HolidayPreferences  HolidayPreferences  `json:"holiday_preferences"`
+	// HolidayRegions lists the regions HolidayPreferences.Region accepts.
+	HolidayRegions []HolidayRegion `json:"holiday_regions"`
 }
 
 type UpdateThemePreferencesRequest struct {
@@ -245,6 +262,17 @@ type UpdateTargetPreferencesRequestMeta struct {
 }
 
 type UpdateTargetPreferencesResponse struct{}
+
+type UpdateHolidayPreferencesRequest struct {
+	Meta UpdateHolidayPreferencesRequestMeta `meta:"meta" json:"-"`
+	Data HolidayPreferences                  `json:"data"`
+}
+
+type UpdateHolidayPreferencesRequestMeta struct {
+	UserID int `meta:"user_id"`
+}
+
+type UpdateHolidayPreferencesResponse struct{}
 
 // Kinds of message the feedback form accepts.
 const (

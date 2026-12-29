@@ -55,6 +55,8 @@ type settingsPage struct {
 	SchedulePreferences model.SchedulePreferences
 	CalendarPreferences model.CalendarPreferences
 	TargetPreferences   model.TargetPreferences
+	HolidayPreferences  model.HolidayPreferences
+	HolidayRegions      []model.HolidayRegion
 }
 
 func serveSettings(w http.ResponseWriter, r *http.Request, page settingsPage) {

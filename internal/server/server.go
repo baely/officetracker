@@ -386,6 +386,8 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 		SchedulePreferences: settings.SchedulePreferences,
 		CalendarPreferences: settings.CalendarPreferences,
 		TargetPreferences:   settings.TargetPreferences,
+		HolidayPreferences:  settings.HolidayPreferences,
+		HolidayRegions:      settings.HolidayRegions,
 	})
 }
 

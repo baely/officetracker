@@ -131,6 +131,17 @@ export default function SettingsScreen({
     });
   }
 
+  function setHolidayRegion(region: string) {
+    if (!settings || region === settings.holidayRegion) return;
+    const prev = settings.holidayRegion;
+    setSettings({ ...settings, holidayRegion: region });
+    api.updateHolidayRegion(region).catch((e: any) => {
+      if (isUnauthorized(e)) return;
+      setSettings((s) => (s ? { ...s, holidayRegion: prev } : s));
+      Alert.alert('Could not save', e?.message ?? 'Please try again.');
+    });
+  }
+
   function setTarget(percent: number, cadence: TargetCadence) {
     if (!settings) return;
     const prev = { percent: settings.targetPercent, cadence: settings.targetCadence };
@@ -393,6 +404,50 @@ export default function SettingsScreen({
               })}
             </ScrollView>
           </View>
+
+          {/* Public holidays: hidden on servers that predate the feature */}
+          {settings && settings.holidayRegions.length > 0 && (
+            <>
+              <Text style={styles.sectionLabel}>Public holidays</Text>
+              <Text style={styles.hint}>
+                Choose your state or territory to have its public holidays
+                marked as Other on days you haven't recorded.
+              </Text>
+              <View style={styles.card}>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.monthRow}
+                  keyboardShouldPersistTaps="handled"
+                >
+                  {[{ code: '', name: 'None' }, ...settings.holidayRegions].map(
+                    ({ code, name }) => {
+                      const selected = settings.holidayRegion === code;
+                      return (
+                        <Pressable
+                          key={code}
+                          onPress={() => setHolidayRegion(code)}
+                          disabled={readOnly}
+                          accessibilityLabel={name}
+                          style={[styles.monthChip, selected && styles.monthChipSelected]}
+                        >
+                          <Text
+                            style={[
+                              styles.monthChipText,
+                              selected && styles.monthChipTextSelected,
+                            ]}
+                          >
+                            {/* "AU-VIC" -> "VIC" */}
+                            {code ? code.slice(code.indexOf('-') + 1) : name}
+                          </Text>
+                        </Pressable>
+                      );
+                    },
+                  )}
+                </ScrollView>
+              </View>
+            </>
+          )}
 
           {/* Attendance target */}
           <Text style={styles.sectionLabel}>Attendance target</Text>

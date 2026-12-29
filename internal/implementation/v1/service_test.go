@@ -1,6 +1,7 @@
 package v1
 
 import (
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -324,5 +325,54 @@ func TestUpdateTargetPreferencesCadence(t *testing.T) {
 	}
 	if got := update(model.TargetPreferences{TargetPercent: 40, TargetCadence: "fortnightly"}); got.TargetCadence != model.TargetCadenceMonthly {
 		t.Errorf("unknown cadence = %q, want monthly", got.TargetCadence)
+	}
+}
+
+// The holiday region can be set to a known region or cleared; anything else is
+// rejected as a bad request and leaves the stored value alone.
+func TestUpdateHolidayPreferences(t *testing.T) {
+	db := dbtest.New()
+	svc := &Service{db: db}
+
+	update := func(region string) error {
+		_, err := svc.UpdateHolidayPreferences(model.UpdateHolidayPreferencesRequest{
+			Meta: model.UpdateHolidayPreferencesRequestMeta{UserID: 1},
+			Data: model.HolidayPreferences{Region: region},
+		})
+		return err
+	}
+	settings := func() model.GetSettingsResponse {
+		t.Helper()
+		resp, err := svc.GetSettings(model.GetSettingsRequest{Meta: model.GetSettingsRequestMeta{UserID: 1}})
+		if err != nil {
+			t.Fatalf("GetSettings: %v", err)
+		}
+		return resp
+	}
+
+	if got := settings(); got.HolidayPreferences.Region != "" || len(got.HolidayRegions) != 8 {
+		t.Errorf("default = region %q with %d regions, want none and 8", got.HolidayPreferences.Region, len(got.HolidayRegions))
+	}
+
+	if err := update("AU-QLD"); err != nil {
+		t.Fatalf("UpdateHolidayPreferences: %v", err)
+	}
+	if got := settings().HolidayPreferences.Region; got != "AU-QLD" {
+		t.Errorf("region = %q, want AU-QLD", got)
+	}
+
+	var badRequest *model.BadRequestError
+	if err := update("Atlantis"); !errors.As(err, &badRequest) {
+		t.Errorf("unknown region error = %v, want BadRequestError", err)
+	}
+	if got := settings().HolidayPreferences.Region; got != "AU-QLD" {
+		t.Errorf("region after rejected update = %q, want AU-QLD", got)
+	}
+
+	if err := update(""); err != nil {
+		t.Fatalf("clearing region: %v", err)
+	}
+	if got := settings().HolidayPreferences.Region; got != "" {
+		t.Errorf("cleared region = %q, want empty", got)
 	}
 }
