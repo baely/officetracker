@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"sort"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -585,5 +586,32 @@ func TestPostgresPublicHolidays(t *testing.T) {
 	got, _ = db.GetPublicHolidays("AU-VIC", day(2026, 12, 25), day(2026, 12, 25))
 	if len(got) != 1 || got[0].Name != "Edited by hand" {
 		t.Errorf("hand-edited row after re-applying = %v", got)
+	}
+}
+
+// A failed statement aborts the transaction. The caller must get that
+// statement's error, not the generic one a commit would then return, and
+// earlier writes in the transaction must not be kept.
+func TestPostgresTransactionReturnsOriginalError(t *testing.T) {
+	db := pgTestDB(t)
+	p := db.(*postgres)
+
+	err := p.readWriteTransaction(func(tx *sql.Tx) error {
+		if _, err := tx.Exec(`INSERT INTO users DEFAULT VALUES;`); err != nil {
+			return err
+		}
+		_, err := tx.Exec(`SELECT * FROM no_such_table;`)
+		return err
+	})
+	if err == nil || !strings.Contains(err.Error(), "no_such_table") {
+		t.Fatalf("want the missing table error, got %v", err)
+	}
+
+	var count int
+	if err := p.db.QueryRow(`SELECT COUNT(*) FROM users;`).Scan(&count); err != nil {
+		t.Fatalf("count users: %v", err)
+	}
+	if count != 0 {
+		t.Fatalf("want the insert rolled back, found %d users", count)
 	}
 }

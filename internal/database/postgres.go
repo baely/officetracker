@@ -416,12 +416,13 @@ func (p *postgres) rcvTx(fn func(*sql.Tx) error, opts *sql.TxOptions) error {
 	if err != nil {
 		return err
 	}
-	err = fn(tx)
-	commitErr := tx.Commit()
-	if commitErr != nil {
-		err = commitErr
+	if err := fn(tx); err != nil {
+		if rbErr := tx.Rollback(); rbErr != nil {
+			slog.Error(fmt.Sprintf("failed to roll back transaction: %v", rbErr))
+		}
+		return err
 	}
-	return err
+	return tx.Commit()
 }
 
 func (p *postgres) readOnlyTransaction(fn func(*sql.Tx) error) error {
