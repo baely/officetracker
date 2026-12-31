@@ -92,9 +92,14 @@ The server verifies the app's ID token against this client ID via the
 ## Building native binaries
 
 Release builds run on the self-hosted Mac mini runner, not on a cloud build
-service. Pushing a `v*` tag (or manually running the **iOS Release** workflow,
-`.github/workflows/mobile-ios-release.yaml`) prebuilds the native project,
-archives it with Xcode and uploads the result to App Store Connect (TestFlight).
+service. The **iOS Release** workflow
+(`.github/workflows/mobile-ios-release.yaml`) prebuilds the native project,
+archives it with Xcode and uploads the result to App Store Connect (TestFlight):
+
+- a push to `main` that touches `mobile/` uploads a build that only TestFlight's
+  internal groups receive;
+- pushing a `v*` tag uploads a build and hands it to the external tester group.
+
 Signing is Xcode automatic signing driven by an App Store Connect API key; the
 workflow header lists the secrets it needs.
 
