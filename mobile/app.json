@@ -8,7 +8,6 @@
     "icon": "./assets/icon.png",
     "scheme": "officetracker",
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.baely.officetracker",
@@ -16,7 +15,9 @@
         "ITSAppUsesNonExemptEncryption": false,
         "NSLocationWhenInUseUsageDescription": "Officetracker uses your location to detect when you arrive at work so it can mark the day as an office day.",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "Officetracker checks for arrival at your work location in the background so it can automatically mark office days, even when the app is closed.",
-        "UIBackgroundModes": ["location"]
+        "UIBackgroundModes": [
+          "location"
+        ]
       }
     },
     "android": {
@@ -47,7 +48,8 @@
           "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true
         }
-      ]
+      ],
+      "expo-status-bar"
     ],
     "extra": {
       "eas": {
