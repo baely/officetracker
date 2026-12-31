@@ -8,7 +8,10 @@ permissions:
 jobs:
   dependabot:
     runs-on: ubuntu-latest
-    if: ${{ github.actor == 'dependabot[bot]' }}
+    # Check who opened the PR, not who triggered the event. github.actor is whoever
+    # caused the latest event, so a fork PR that Dependabot pushes to would pass an
+    # actor check and be approved and merged with the approver token.
+    if: ${{ github.event.pull_request.user.login == 'dependabot[bot]' }}
     steps:
       - name: Dependabot metadata
         id: metadata
