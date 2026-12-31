@@ -1,0 +1,168 @@
+name: iOS Release
+
+# Builds the iOS app on the self-hosted Mac mini runner and uploads it to App
+# Store Connect (TestFlight). Runs only when a new version tag (v*) is pushed or
+# when triggered manually — never on ordinary commits or pull requests, since
+# the runner is a personal machine attached to a public repo.
+#
+# Signing is Xcode automatic signing driven by an App Store Connect API key:
+# xcodebuild registers/fetches the certificates and provisioning profiles itself
+# (-allowProvisioningUpdates), so no .p12 or .mobileprovision is stored anywhere.
+#
+# Required repo configuration:
+#   secrets.ASC_KEY_ID       App Store Connect API key ID (e.g. ABC123DEFG)
+#   secrets.ASC_ISSUER_ID    App Store Connect issuer ID (a UUID)
+#   secrets.ASC_API_KEY_P8   Full contents of the AuthKey_<id>.p8 file
+#   vars.APPLE_TEAM_ID       Apple Developer team ID (10 characters)
+#
+# The marketing version comes from the tag (v1.2.3 -> 1.2.3). The build number
+# is a UTC timestamp, so it always increases.
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Marketing version (e.g. 1.2.3). Defaults to the latest v* tag."
+        type: string
+        required: false
+      upload:
+        description: "Upload the build to App Store Connect (TestFlight)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: mobile-ios-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build iOS
+    runs-on: [self-hosted, macOS, xcode]
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      LANG: en_US.UTF-8
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+      UPLOAD: ${{ github.event_name == 'push' || inputs.upload }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Check signing configuration
+        env:
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+        run: |
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_API_KEY_P8 APPLE_TEAM_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is not set (see the header of this workflow)"
+              exit 1
+            fi
+          done
+          key_path="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
+          (umask 077 && printf '%s\n' "$ASC_API_KEY_P8" > "$key_path")
+          echo "ASC_KEY_PATH=$key_path" >> "$GITHUB_ENV"
+
+      - name: Set version and build number
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            version="${GITHUB_REF_NAME#v}"
+          elif [ -n "$INPUT_VERSION" ]; then
+            version="${INPUT_VERSION#v}"
+          else
+            version="$(git describe --tags --abbrev=0 --match 'v*')"
+            version="${version#v}"
+          fi
+          build_number="$(date -u +%Y%m%d%H%M)"
+          echo "Building $version ($build_number)"
+          VERSION="$version" BUILD_NUMBER="$build_number" node -e '
+            const fs = require("fs");
+            const config = JSON.parse(fs.readFileSync("app.json", "utf8"));
+            config.expo.version = process.env.VERSION;
+            config.expo.ios.buildNumber = process.env.BUILD_NUMBER;
+            config.expo.ios.appleTeamId = process.env.APPLE_TEAM_ID;
+            fs.writeFileSync("app.json", JSON.stringify(config, null, 2) + "\n");
+          '
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate native project
+        run: CI=1 npx expo prebuild --platform ios --clean --no-install
+
+      - name: Install pods
+        working-directory: mobile/ios
+        run: pod install
+
+      - name: Archive
+        working-directory: mobile/ios
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -workspace Officetracker.xcworkspace \
+            -scheme Officetracker \
+            -configuration Release \
+            -destination generic/platform=iOS \
+            -archivePath "$RUNNER_TEMP/Officetracker.xcarchive" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            | xcbeautify --renderer github-actions
+
+      - name: Export (and upload to TestFlight)
+        run: |
+          set -o pipefail
+          destination=export
+          if [ "$UPLOAD" = "true" ]; then destination=upload; fi
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>destination</key>
+            <string>$destination</string>
+            <key>teamID</key>
+            <string>$APPLE_TEAM_ID</string>
+            <key>signingStyle</key>
+            <string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key>
+            <false/>
+          </dict>
+          </plist>
+          PLIST
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Officetracker.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            | xcbeautify --renderer github-actions
+
+      - name: Clean up
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP"/AuthKey_*.p8
+          rm -rf "$RUNNER_TEMP/Officetracker.xcarchive" "$RUNNER_TEMP/DerivedData" "$RUNNER_TEMP/export"
