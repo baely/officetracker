@@ -9,10 +9,18 @@ name: iOS Release
 # xcodebuild registers/fetches the certificates and provisioning profiles itself
 # (-allowProvisioningUpdates), so no .p12 or .mobileprovision is stored anywhere.
 #
+# The runner is a background service and cannot use the login keychain, so the
+# job keeps its signing identity in a dedicated keychain on the runner
+# (~/Library/Keychains/ci-signing.keychain-db), created on first use. Xcode
+# stores the "Apple Development: Created via API" certificate's private key
+# there. If that keychain is ever deleted, revoke that certificate in the Apple
+# developer portal before the next run, or Xcode will refuse to create a new one.
+#
 # Required repo configuration:
 #   secrets.ASC_KEY_ID       App Store Connect API key ID (e.g. ABC123DEFG)
 #   secrets.ASC_ISSUER_ID    App Store Connect issuer ID (a UUID)
 #   secrets.ASC_API_KEY_P8   Full contents of the AuthKey_<id>.p8 file
+#   secrets.CI_KEYCHAIN_PASSWORD  Password for the runner's signing keychain
 #   vars.APPLE_TEAM_ID       Apple Developer team ID (10 characters)
 #
 # The marketing version comes from the tag (v1.2.3 -> 1.2.3). The build number
@@ -67,8 +75,9 @@ jobs:
       - name: Check signing configuration
         env:
           ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          CI_KEYCHAIN_PASSWORD: ${{ secrets.CI_KEYCHAIN_PASSWORD }}
         run: |
-          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_API_KEY_P8 APPLE_TEAM_ID; do
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_API_KEY_P8 CI_KEYCHAIN_PASSWORD APPLE_TEAM_ID; do
             if [ -z "${!name}" ]; then
               echo "::error::$name is not set (see the header of this workflow)"
               exit 1
@@ -77,6 +86,22 @@ jobs:
           key_path="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
           (umask 077 && printf '%s\n' "$ASC_API_KEY_P8" > "$key_path")
           echo "ASC_KEY_PATH=$key_path" >> "$GITHUB_ENV"
+
+      # Xcode creates signing keys in the default keychain, so point it at the
+      # signing keychain for the duration of the job (restored in Clean up).
+      - name: Unlock signing keychain
+        env:
+          CI_KEYCHAIN_PASSWORD: ${{ secrets.CI_KEYCHAIN_PASSWORD }}
+        run: |
+          keychain="$HOME/Library/Keychains/ci-signing.keychain-db"
+          login="$HOME/Library/Keychains/login.keychain-db"
+          if [ ! -f "$keychain" ]; then
+            security create-keychain -p "$CI_KEYCHAIN_PASSWORD" "$keychain"
+            security set-keychain-settings "$keychain"
+          fi
+          security unlock-keychain -p "$CI_KEYCHAIN_PASSWORD" "$keychain"
+          security list-keychains -d user -s "$keychain" "$login"
+          security default-keychain -d user -s "$keychain"
 
       - name: Set version and build number
         env:
@@ -164,5 +189,7 @@ jobs:
       - name: Clean up
         if: always()
         run: |
+          security default-keychain -d user -s "$HOME/Library/Keychains/login.keychain-db" || true
+          security lock-keychain "$HOME/Library/Keychains/ci-signing.keychain-db" || true
           rm -f "$RUNNER_TEMP"/AuthKey_*.p8
           rm -rf "$RUNNER_TEMP/Officetracker.xcarchive" "$RUNNER_TEMP/DerivedData" "$RUNNER_TEMP/export"
