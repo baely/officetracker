@@ -84,7 +84,7 @@ export default function LocationPicker({
   onClose,
   onSelect,
 }: Props) {
-  const webRef = useRef<WebView>(null);
+  const webRef = useRef<WebView<{}>>(null);
   const mapRef = useRef<NativeMapHandle>(null);
   const [center, setCenter] = useState<Coord | null>(null);
   const [coord, setCoord] = useState<Coord | null>(null);
@@ -258,7 +258,7 @@ export default function LocationPicker({
               onChange={setCoord}
             />
           ) : (
-            <WebView
+            <WebView<{}>
               ref={webRef}
               originWhitelist={['*']}
               source={{ html }}
