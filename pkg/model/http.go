@@ -6,7 +6,7 @@ type Response struct {
 }
 
 type GetYearRequest struct {
-	Meta GetYearRequestMeta `meta:"meta" json:"-"`
+	Meta GetYearRequestMeta `meta:"meta" json:"-" schema:"-"`
 }
 
 type GetYearRequestMeta struct {
@@ -19,7 +19,7 @@ type GetYearResponse struct {
 }
 
 type GetMonthRequest struct {
-	Meta GetMonthRequestMeta `meta:"meta" json:"-"`
+	Meta GetMonthRequestMeta `meta:"meta" json:"-" schema:"-"`
 }
 
 type GetMonthRequestMeta struct {
@@ -33,7 +33,7 @@ type GetMonthResponse struct {
 }
 
 type PutMonthRequest struct {
-	Meta PutMonthRequestMeta `meta:"meta" json:"-"`
+	Meta PutMonthRequestMeta `meta:"meta" json:"-" schema:"-"`
 	Data MonthState          `json:"data"`
 }
 
@@ -47,7 +47,7 @@ type PutMonthResponse struct {
 }
 
 type GetDayRequest struct {
-	Meta GetDayRequestMeta `meta:"meta" json:"-"`
+	Meta GetDayRequestMeta `meta:"meta" json:"-" schema:"-"`
 }
 
 type GetDayRequestMeta struct {
@@ -62,7 +62,7 @@ type GetDayResponse struct {
 }
 
 type PutDayRequest struct {
-	Meta PutDayRequestMeta `meta:"meta"`
+	Meta PutDayRequestMeta `meta:"meta" schema:"-"`
 	Data DayState          `json:"data"`
 }
 
@@ -98,7 +98,7 @@ type McpPutDayRequest struct {
 type McpPutDayResponse struct{}
 
 type GetNoteRequest struct {
-	Meta GetNoteRequestMeta `meta:"meta" json:"-"`
+	Meta GetNoteRequestMeta `meta:"meta" json:"-" schema:"-"`
 }
 
 type GetNoteRequestMeta struct {
@@ -112,7 +112,7 @@ type GetNoteResponse struct {
 }
 
 type PutNoteRequest struct {
-	Meta PutNoteRequestMeta `meta:"meta" json:"-"`
+	Meta PutNoteRequestMeta `meta:"meta" json:"-" schema:"-"`
 	Data Note               `json:"data"`
 }
 
@@ -126,7 +126,7 @@ type PutNoteResponse struct {
 }
 
 type GetNotesRequest struct {
-	Meta GetNotesRequestMeta `meta:"meta" json:"-"`
+	Meta GetNotesRequestMeta `meta:"meta" json:"-" schema:"-"`
 }
 
 type GetNotesRequestMeta struct {
@@ -139,7 +139,7 @@ type GetNotesResponse struct {
 }
 
 type GetSettingsRequest struct {
-	Meta GetSettingsRequestMeta `meta:"meta" json:"-"`
+	Meta GetSettingsRequestMeta `meta:"meta" json:"-" schema:"-"`
 }
 
 type GetSettingsRequestMeta struct {
@@ -220,7 +220,7 @@ type GetSettingsResponse struct {
 }
 
 type UpdateThemePreferencesRequest struct {
-	Meta UpdateThemePreferencesRequestMeta `meta:"meta" json:"-"`
+	Meta UpdateThemePreferencesRequestMeta `meta:"meta" json:"-" schema:"-"`
 	Data ThemePreferences                  `json:"data"`
 }
 
@@ -231,7 +231,7 @@ type UpdateThemePreferencesRequestMeta struct {
 type UpdateThemePreferencesResponse struct{}
 
 type UpdateSchedulePreferencesRequest struct {
-	Meta UpdateSchedulePreferencesRequestMeta `meta:"meta" json:"-"`
+	Meta UpdateSchedulePreferencesRequestMeta `meta:"meta" json:"-" schema:"-"`
 	Data SchedulePreferences                  `json:"data"`
 }
 
@@ -242,7 +242,7 @@ type UpdateSchedulePreferencesRequestMeta struct {
 type UpdateSchedulePreferencesResponse struct{}
 
 type UpdateCalendarPreferencesRequest struct {
-	Meta UpdateCalendarPreferencesRequestMeta `meta:"meta" json:"-"`
+	Meta UpdateCalendarPreferencesRequestMeta `meta:"meta" json:"-" schema:"-"`
 	Data CalendarPreferences                  `json:"data"`
 }
 
@@ -253,7 +253,7 @@ type UpdateCalendarPreferencesRequestMeta struct {
 type UpdateCalendarPreferencesResponse struct{}
 
 type UpdateTargetPreferencesRequest struct {
-	Meta UpdateTargetPreferencesRequestMeta `meta:"meta" json:"-"`
+	Meta UpdateTargetPreferencesRequestMeta `meta:"meta" json:"-" schema:"-"`
 	Data TargetPreferences                  `json:"data"`
 }
 
@@ -264,7 +264,7 @@ type UpdateTargetPreferencesRequestMeta struct {
 type UpdateTargetPreferencesResponse struct{}
 
 type UpdateHolidayPreferencesRequest struct {
-	Meta UpdateHolidayPreferencesRequestMeta `meta:"meta" json:"-"`
+	Meta UpdateHolidayPreferencesRequestMeta `meta:"meta" json:"-" schema:"-"`
 	Data HolidayPreferences                  `json:"data"`
 }
 
@@ -291,7 +291,7 @@ type Feedback struct {
 }
 
 type PostFeedbackRequest struct {
-	Meta PostFeedbackRequestMeta `meta:"meta" json:"-"`
+	Meta PostFeedbackRequestMeta `meta:"meta" json:"-" schema:"-"`
 	Data Feedback                `json:"data"`
 }
 
@@ -312,7 +312,7 @@ func (e *BadRequestError) Error() string { return e.Message }
 
 // Token management models
 type PostSecretRequest struct {
-	Meta PostSecretRequestMeta `meta:"meta" json:"-"`
+	Meta PostSecretRequestMeta `meta:"meta" json:"-" schema:"-"`
 	Data PostSecretRequestData `json:"data"`
 }
 
@@ -329,7 +329,7 @@ type PostSecretResponse struct {
 }
 
 type ListTokensRequest struct {
-	Meta ListTokensRequestMeta `meta:"meta" json:"-"`
+	Meta ListTokensRequestMeta `meta:"meta" json:"-" schema:"-"`
 }
 
 type ListTokensRequestMeta struct {
@@ -347,7 +347,7 @@ type ListTokensResponse struct {
 }
 
 type RevokeTokenRequest struct {
-	Meta RevokeTokenRequestMeta `meta:"meta" json:"-"`
+	Meta RevokeTokenRequestMeta `meta:"meta" json:"-" schema:"-"`
 }
 
 type RevokeTokenRequestMeta struct {
@@ -360,7 +360,7 @@ type RevokeTokenResponse struct {
 }
 
 type GetReportRequest struct {
-	Meta GetReportRequestMeta `meta:"meta" json:"-"`
+	Meta GetReportRequestMeta `meta:"meta" json:"-" schema:"-"`
 	Name string               `schema:"name"`
 }
 
@@ -370,7 +370,7 @@ type GetReportRequestMeta struct {
 }
 
 type GetReportCSVRequest struct {
-	Meta GetReportCSVRequestMeta `meta:"meta" json:"-"`
+	Meta GetReportCSVRequestMeta `meta:"meta" json:"-" schema:"-"`
 }
 
 type GetReportCSVRequestMeta struct {
@@ -386,7 +386,7 @@ type HealthCheckResponse struct {
 }
 
 type ValidateAuthRequest struct {
-	Meta ValidateAuthRequestMeta `meta:"meta" json:"-"`
+	Meta ValidateAuthRequestMeta `meta:"meta" json:"-" schema:"-"`
 }
 
 type ValidateAuthRequestMeta struct {
