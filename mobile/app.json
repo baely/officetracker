@@ -38,6 +38,7 @@
         }
       ],
       "expo-font",
+      "./plugins/withMinPodDeploymentTarget",
       [
         "expo-location",
         {

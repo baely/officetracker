@@ -32,8 +32,7 @@ npx expo run:ios
 ```
 
 `expo run:ios` builds and installs a dev client on a simulator (or connected
-device), then starts Metro. It requires Xcode + CocoaPods. Alternatively build a
-dev client in the cloud with `eas build --profile development`.
+device), then starts Metro. It requires Xcode + CocoaPods.
 
 After the first dev build, you can iterate with just `npx expo start` (it loads
 into the installed dev client). This is a native iOS app — there's no web target
@@ -92,19 +91,14 @@ The server verifies the app's ID token against this client ID via the
 
 ## Building native binaries
 
-Local builds need the platform toolchain (Xcode). The simplest path is Expo's
-cloud build service, [EAS](https://docs.expo.dev/build/introduction/):
+Release builds run on the self-hosted Mac mini runner, not on a cloud build
+service. Pushing a `v*` tag (or manually running the **iOS Release** workflow,
+`.github/workflows/mobile-ios-release.yaml`) prebuilds the native project,
+archives it with Xcode and uploads the result to App Store Connect (TestFlight).
+Signing is Xcode automatic signing driven by an App Store Connect API key; the
+workflow header lists the secrets it needs.
 
-```shell
-npm install -g eas-cli
-eas login
-eas build --platform ios
-```
-
-`eas.json` defines `development` (dev client), `preview` (internal), and
-`production` profiles.
-
-To generate the native `ios/` project folder locally instead:
+To generate the native `ios/` project folder locally:
 
 ```shell
 npx expo prebuild
