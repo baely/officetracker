@@ -1,9 +1,19 @@
 name: iOS Release
 
 # Builds the iOS app on the self-hosted Mac mini runner and uploads it to App
-# Store Connect (TestFlight). Runs only when a new version tag (v*) is pushed or
-# when triggered manually — never on ordinary commits or pull requests, since
-# the runner is a personal machine attached to a public repo.
+# Store Connect (TestFlight). It never runs on pull requests, since the runner
+# is a personal machine attached to a public repo.
+#
+#   Push to main (touching mobile/)  Uploads a build. Only TestFlight's internal
+#                                    groups, which receive every build
+#                                    automatically, get it.
+#   Push a v* tag                    Uploads a build and hands it to the external
+#                                    tester group (TESTER_GROUP below), with the
+#                                    tag's subject line as the "What to Test"
+#                                    notes. Apple may beta-review the build
+#                                    before testers receive it.
+#   Manual run                       Pick the version, whether to upload and
+#                                    whether to send it to the tester group.
 #
 # Signing is Xcode automatic signing driven by an App Store Connect API key:
 # xcodebuild registers/fetches the certificates and provisioning profiles itself
@@ -11,38 +21,52 @@ name: iOS Release
 #
 # The runner is a background service and cannot use the login keychain, so the
 # job keeps its signing identity in a dedicated keychain on the runner
-# (~/Library/Keychains/ci-signing.keychain-db), created on first use. Xcode
-# stores the "Apple Development: Created via API" certificate's private key
-# there. If that keychain is ever deleted, revoke that certificate in the Apple
-# developer portal before the next run, or Xcode will refuse to create a new one.
+# (~/Library/Keychains/ci-signing.keychain-db), shared with other repos that
+# build on this machine and created on first use. Xcode stores the "Apple
+# Development: Created via API" certificate's private key there. If that
+# keychain is ever deleted, revoke that certificate in the Apple developer
+# portal before the next run, or Xcode will refuse to create a new one.
 #
 # Required repo configuration:
-#   secrets.ASC_KEY_ID       App Store Connect API key ID (e.g. ABC123DEFG)
-#   secrets.ASC_ISSUER_ID    App Store Connect issuer ID (a UUID)
-#   secrets.ASC_API_KEY_P8   Full contents of the AuthKey_<id>.p8 file
+#   secrets.ASC_KEY_ID            App Store Connect API key ID (e.g. ABC123DEFG)
+#   secrets.ASC_ISSUER_ID         App Store Connect issuer ID (a UUID)
+#   secrets.ASC_API_KEY_P8        Full contents of the AuthKey_<id>.p8 file
 #   secrets.CI_KEYCHAIN_PASSWORD  Password for the runner's signing keychain
-#   vars.APPLE_TEAM_ID       Apple Developer team ID (10 characters)
+#   vars.APPLE_TEAM_ID            Apple Developer team ID (10 characters)
 #
-# The marketing version comes from the tag (v1.2.3 -> 1.2.3). The build number
-# is a UTC timestamp, so it always increases.
+# A tag build takes its marketing version from the tag (v1.2.3 -> 1.2.3). Every
+# other build uses the next patch version after the latest tag (v1.2.3 -> 1.2.4),
+# so builds from main sort after the last release. The build number is a UTC
+# timestamp, so it always increases.
 
 on:
   push:
+    branches:
+      - main
+    paths:
+      - "mobile/**"
+      - ".github/workflows/mobile-ios-release.yaml"
     tags:
       - "v*"
   workflow_dispatch:
     inputs:
       version:
-        description: "Marketing version (e.g. 1.2.3). Defaults to the latest v* tag."
+        description: "Marketing version (e.g. 1.2.3). Defaults to the next patch after the latest v* tag."
         type: string
         required: false
       upload:
         description: "Upload the build to App Store Connect (TestFlight)"
         type: boolean
         default: false
+      testers:
+        description: "Also send the uploaded build to the external tester group"
+        type: boolean
+        default: false
 
+# Tag builds and main builds queue separately, so a burst of commits to main
+# can't displace a pending release.
 concurrency:
-  group: mobile-ios-release
+  group: mobile-ios-release-${{ github.ref_type }}
   cancel-in-progress: false
 
 jobs:
@@ -59,6 +83,9 @@ jobs:
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
       UPLOAD: ${{ github.event_name == 'push' || inputs.upload }}
+      SEND_TO_TESTERS: ${{ (github.event_name == 'push' && github.ref_type == 'tag') || inputs.testers }}
+      TESTER_GROUP: PTesters
+      BUNDLE_ID: com.baely.officetracker
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -112,11 +139,14 @@ jobs:
           elif [ -n "$INPUT_VERSION" ]; then
             version="${INPUT_VERSION#v}"
           else
-            version="$(git describe --tags --abbrev=0 --match 'v*')"
-            version="${version#v}"
+            latest="$(git describe --tags --abbrev=0 --match 'v*')"
+            IFS=. read -r major minor patch <<< "${latest#v}"
+            version="$major.$minor.$((patch + 1))"
           fi
           build_number="$(date -u +%Y%m%d%H%M)"
           echo "Building $version ($build_number)"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "BUILD_NUMBER=$build_number" >> "$GITHUB_ENV"
           VERSION="$version" BUILD_NUMBER="$build_number" node -e '
             const fs = require("fs");
             const config = JSON.parse(fs.readFileSync("app.json", "utf8"));
@@ -186,10 +216,26 @@ jobs:
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             | xcbeautify --renderer github-actions
 
+      - name: Send to testers
+        if: env.UPLOAD == 'true' && env.SEND_TO_TESTERS == 'true'
+        run: |
+          notes="Officetracker $VERSION"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            subject="$(git tag -l --format='%(contents:subject)' "$GITHUB_REF_NAME")"
+            if [ -n "$subject" ]; then notes="$subject"; fi
+          fi
+          /usr/bin/python3 scripts/testflight_distribute.py \
+            --bundle-id "$BUNDLE_ID" \
+            --version "$VERSION" \
+            --build-number "$BUILD_NUMBER" \
+            --group "$TESTER_GROUP" \
+            --notes "$notes"
+
       - name: Clean up
         if: always()
         run: |
           security default-keychain -d user -s "$HOME/Library/Keychains/login.keychain-db" || true
-          security lock-keychain "$HOME/Library/Keychains/ci-signing.keychain-db" || true
+          # The signing keychain is left unlocked: another repo's job on this
+          # machine may be signing with it at the same time.
           rm -f "$RUNNER_TEMP"/AuthKey_*.p8
           rm -rf "$RUNNER_TEMP/Officetracker.xcarchive" "$RUNNER_TEMP/DerivedData" "$RUNNER_TEMP/export"
